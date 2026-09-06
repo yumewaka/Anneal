@@ -1,0 +1,135 @@
+# テスト定義ファイル (TOML形式)
+
+name = "サンプルテストスイート"
+description = "TOML形式でのテスト定義例"
+
+[settings]
+output_dir = "./test-output"
+capture_screenshots = true
+default_timeout_secs = 30
+report_formats = ["json", "html"]
+
+[settings.env_vars]
+APP_ENV = "test"
+
+# --- Web E2E テスト ---
+
+[[web_tests]]
+name = "トップページ表示確認"
+description = "トップページが正常に表示されることを確認"
+url = "https://example.com"
+headless = true
+wait_secs = 3
+tags = ["web", "smoke"]
+
+[[web_tests.actions]]
+type = "screenshot"
+label = "top_page"
+
+[[web_tests.assertions]]
+type = "title_contains"
+expected = "Example"
+
+[[web_tests]]
+name = "ログインページ遷移"
+description = "ログインページが表示されることを確認"
+url = "https://example.com/login"
+headless = true
+wait_secs = 2
+tags = ["web", "auth"]
+
+[[web_tests.actions]]
+type = "screenshot"
+label = "login_page"
+
+[[web_tests.assertions]]
+type = "element_exists"
+selector = "form"
+
+# --- ネイティブアプリ E2E テスト ---
+
+[[native_tests]]
+name = "アプリ起動確認"
+description = "アプリケーションが正常に起動することを確認"
+executable = "./target/release/my-app.exe"
+args = ["--test-mode"]
+launch_wait_secs = 5
+tags = ["native", "smoke"]
+
+[[native_tests.actions]]
+type = "wait"
+secs = 2
+
+[[native_tests.actions]]
+type = "screenshot_window"
+label = "app_initial"
+
+# --- WebAPI テスト ---
+
+[[api_tests]]
+name = "ヘルスチェック"
+description = "APIサーバーのヘルスチェック"
+base_url = "https://api.example.com"
+tags = ["api", "smoke"]
+
+[api_tests.request]
+method = "GET"
+path = "/health"
+
+[api_tests.expected]
+status = 200
+content_type = "application/json"
+
+[api_tests.expected.json_fields]
+"/status" = "ok"
+
+[[api_tests]]
+name = "ユーザー一覧取得"
+description = "ユーザー一覧が正常に取得できることを確認"
+base_url = "https://api.example.com"
+tags = ["api", "users"]
+
+[api_tests.request]
+method = "GET"
+path = "/api/v1/users"
+
+[api_tests.request.headers]
+Authorization = "Bearer test-token"
+Accept = "application/json"
+
+[api_tests.expected]
+status = 200
+content_type = "application/json"
+
+[[api_tests]]
+name = "ユーザー作成"
+description = "新規ユーザーを作成できることを確認"
+base_url = "https://api.example.com"
+tags = ["api", "users"]
+
+[api_tests.request]
+method = "POST"
+path = "/api/v1/users"
+timeout_secs = 10
+
+[api_tests.request.headers]
+Authorization = "Bearer test-token"
+Content-Type = "application/json"
+
+[api_tests.request.body]
+name = "テストユーザー"
+email = "test@example.com"
+
+[api_tests.expected]
+status = 201
+
+[api_tests.expected.json_fields]
+"/name" = "テストユーザー"
+"/email" = "test@example.com"
+
+# --- 静的解析 ---
+
+[static_analysis]
+patterns = ["src/**/*.rs", "crates/*/src/**/*.rs"]
+rules = ["no-unwrap", "todo-comments", "unsafe-usage"]
+tags = ["static"]

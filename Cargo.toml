@@ -1,0 +1,85 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/anneal-core",
+    "crates/anneal-e2e",
+    "crates/anneal-api",
+    "crates/anneal-static",
+    "crates/anneal-cli",
+    "crates/anneal-generate",
+    "crates/anneal-recorder",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+# Core
+anneal-core = { path = "crates/anneal-core" }
+anneal-e2e = { path = "crates/anneal-e2e" }
+anneal-api = { path = "crates/anneal-api" }
+anneal-static = { path = "crates/anneal-static" }
+anneal-generate = { path = "crates/anneal-generate" }
+anneal-recorder = { path = "crates/anneal-recorder" }
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+toml = "0.8"
+
+# HTTP client (for WebAPI testing)
+reqwest = { version = "0.12", features = ["json", "cookies"] }
+
+# Browser automation (for Web E2E)
+chromiumoxide = { version = "0.7", features = ["tokio-runtime"], default-features = false }
+futures = "0.3"
+
+# Screenshot capture (for native app E2E)
+xcap = "0.0.14"
+
+# Keyboard/mouse input simulation (for native app E2E)
+enigo = "0.2"
+
+# Global event listening (for recording)
+rdev = "0.5"
+
+# Image handling
+image = "0.25"
+
+# Rust source parsing (for static analysis)
+syn = { version = "2", features = ["full", "parsing", "visit"] }
+quote = "1"
+proc-macro2 = "1"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# File watching
+notify = { version = "7", features = ["macos_kqueue"] }
+notify-debouncer-mini = "0.5"
+
+# Regex
+regex = "1"
+
+# Error handling
+anyhow = "1"
+thiserror = "2"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Date/Time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Temp files / dirs
+tempfile = "3"
+
+# Glob patterns (for file discovery)
+glob = "0.3"

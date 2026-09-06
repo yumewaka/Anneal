@@ -1,0 +1,125 @@
+{
+  "name": "サンプルテストスイート",
+  "description": "JSON形式でのテスト定義例",
+  "settings": {
+    "output_dir": "./test-output",
+    "capture_screenshots": true,
+    "default_timeout_secs": 30,
+    "report_formats": ["json", "html"],
+    "env_vars": {
+      "APP_ENV": "test"
+    }
+  },
+  "web_tests": [
+    {
+      "name": "トップページ表示確認",
+      "description": "トップページが正常に表示されることを確認",
+      "url": "https://example.com",
+      "headless": true,
+      "wait_secs": 3,
+      "tags": ["web", "smoke"],
+      "actions": [
+        { "type": "screenshot", "label": "top_page" }
+      ],
+      "assertions": [
+        { "type": "title_contains", "expected": "Example" }
+      ]
+    },
+    {
+      "name": "ログインページ遷移",
+      "description": "ログインページが表示されることを確認",
+      "url": "https://example.com/login",
+      "headless": true,
+      "wait_secs": 2,
+      "tags": ["web", "auth"],
+      "actions": [
+        { "type": "screenshot", "label": "login_page" }
+      ],
+      "assertions": [
+        { "type": "element_exists", "selector": "form" }
+      ]
+    }
+  ],
+  "native_tests": [
+    {
+      "name": "アプリ起動確認",
+      "description": "アプリケーションが正常に起動することを確認",
+      "executable": "./target/release/my-app.exe",
+      "args": ["--test-mode"],
+      "launch_wait_secs": 5,
+      "tags": ["native", "smoke"],
+      "actions": [
+        { "type": "wait", "secs": 2 },
+        { "type": "screenshot_window", "label": "app_initial" }
+      ]
+    }
+  ],
+  "api_tests": [
+    {
+      "name": "ヘルスチェック",
+      "description": "APIサーバーのヘルスチェック",
+      "base_url": "https://api.example.com",
+      "tags": ["api", "smoke"],
+      "request": {
+        "method": "GET",
+        "path": "/health"
+      },
+      "expected": {
+        "status": 200,
+        "content_type": "application/json",
+        "json_fields": {
+          "/status": "ok"
+        }
+      }
+    },
+    {
+      "name": "ユーザー一覧取得",
+      "description": "ユーザー一覧が正常に取得できることを確認",
+      "base_url": "https://api.example.com",
+      "tags": ["api", "users"],
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/users",
+        "headers": {
+          "Authorization": "Bearer test-token",
+          "Accept": "application/json"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "content_type": "application/json"
+      }
+    },
+    {
+      "name": "ユーザー作成",
+      "description": "新規ユーザーを作成できることを確認",
+      "base_url": "https://api.example.com",
+      "tags": ["api", "users"],
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/users",
+        "headers": {
+          "Authorization": "Bearer test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "テストユーザー",
+          "email": "test@example.com"
+        },
+        "timeout_secs": 10
+      },
+      "expected": {
+        "status": 201,
+        "json_fields": {
+          "/name": "テストユーザー",
+          "/email": "test@example.com"
+        }
+      }
+    }
+  ],
+  "static_analysis": {
+    "patterns": ["src/**/*.rs", "crates/*/src/**/*.rs"],
+    "rules": ["no-unwrap", "todo-comments", "unsafe-usage"],
+    "tags": ["static"]
+  }
+}

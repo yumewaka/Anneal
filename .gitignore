@@ -1,0 +1,19 @@
+# Rust
+/target/
+Cargo.lock
+
+# Test output
+/test-output/
+/test-baselines/diffs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.claude
+
+# OS
+.DS_Store
+Thumbs.db

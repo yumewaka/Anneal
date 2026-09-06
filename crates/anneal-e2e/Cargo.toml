@@ -1,0 +1,18 @@
+[package]
+name = "anneal-e2e"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anneal-core = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chromiumoxide = { workspace = true }
+futures = { workspace = true }
+xcap = { workspace = true }
+image = { workspace = true }
+chrono = { workspace = true }

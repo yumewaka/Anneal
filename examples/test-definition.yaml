@@ -1,0 +1,216 @@
+# テスト定義ファイル (YAML形式) - 全機能サンプル
+name: "サンプルテストスイート"
+description: "全機能を網羅したYAML定義ファイルのサンプル"
+
+# --- グローバル設定 ---
+settings:
+  output_dir: "./test-output"
+  capture_screenshots: true
+  default_timeout_secs: 30
+  parallel: true
+  max_concurrency: 2
+  stop_chain_on_failure: true
+  report_formats:
+    - json
+    - html
+    - junit-xml
+  retry:
+    max_attempts: 2
+    delay_ms: 1000
+    backoff_multiplier: 2.0
+  baseline:
+    baseline_dir: "./test-baselines"
+    threshold: 0.01
+    update_baseline: false
+  variables:
+    api_host: "https://api.example.com"
+    app_version: "1.0.0"
+  env_vars:
+    APP_ENV: "test"
+  plugin_reporters:
+    slack: "curl -X POST ${env.SLACK_WEBHOOK} -d @$APPTEST_REPORT_JSON"
+
+# --- 環境プロファイル ---
+profiles:
+  staging:
+    base_url: "https://staging-api.example.com"
+    variables:
+      api_host: "https://staging-api.example.com"
+    env_vars:
+      APP_ENV: "staging"
+  production:
+    base_url: "https://api.example.com"
+    variables:
+      api_host: "https://api.example.com"
+    env_vars:
+      APP_ENV: "production"
+
+# --- フック ---
+hooks:
+  before_all:
+    - type: log
+      message: "テストスイートを開始します"
+    - type: shell
+      command: "echo Setup complete"
+  after_all:
+    - type: log
+      message: "テストスイートが完了しました"
+  before_each:
+    - type: wait
+      secs: 1
+  after_each:
+    - type: log
+      message: "テストケース完了"
+
+# --- Web E2E テスト ---
+web_tests:
+  - name: "トップページ表示確認"
+    description: "トップページが正常に表示されることを確認"
+    url: "https://example.com"
+    headless: true
+    wait_secs: 3
+    tags: [web, smoke]
+    actions:
+      - type: screenshot
+        label: "top_page_loaded"
+      - type: wait
+        secs: 1
+    assertions:
+      - type: title_contains
+        expected: "Example"
+      - type: url_contains
+        expected: "example.com"
+
+  - name: "ログインフォーム操作"
+    url: "https://example.com/login"
+    headless: true
+    wait_secs: 2
+    tags: [web, auth]
+    retry:
+      max_attempts: 3
+      delay_ms: 2000
+    actions:
+      - type: type
+        selector: "#username"
+        text: "testuser"
+      - type: type
+        selector: "#password"
+        text: "testpass"
+      - type: screenshot
+        label: "login_form_filled"
+      - type: click
+        selector: "#submit-btn"
+      - type: wait
+        secs: 2
+      - type: screenshot
+        label: "login_result"
+    assertions:
+      - type: element_exists
+        selector: "form"
+
+  # DataProviderによるパラメータ化テスト
+  # urls.csv の各行で URL を差し替えてテストを繰り返す
+  - name: "複数ページ確認"
+    url: "${data.url}"
+    headless: true
+    wait_secs: 2
+    tags: [web, regression]
+    data_provider:
+      source: csv
+      path: "./test-data/urls.csv"
+    actions:
+      - type: screenshot
+        label: "page"
+    assertions:
+      - type: title_contains
+        expected: "${data.expected_title}"
+
+# --- ネイティブアプリ E2E テスト ---
+native_tests:
+  - name: "アプリ起動確認"
+    executable: "./target/release/my-app.exe"
+    args: ["--test-mode"]
+    launch_wait_secs: 5
+    tags: [native, smoke]
+    actions:
+      - type: wait
+        secs: 2
+      - type: screenshot_window
+        label: "app_main_window"
+      - type: screenshot_full
+        label: "full_screen_capture"
+
+# --- WebAPI テスト (チェーン + リトライ + DataProvider) ---
+api_tests:
+  # Step 1: ログインしてトークンを取得
+  - name: "ログイン"
+    base_url: "${api_host}"
+    tags: [api, auth]
+    request:
+      method: POST
+      path: "/auth/login"
+      headers:
+        Content-Type: "application/json"
+      body:
+        username: "testuser"
+        password: "testpass"
+      timeout_secs: 10
+    expected:
+      status: 200
+      content_type: "application/json"
+      json_fields:
+        "/success": true
+    extract:
+      token: "/data/access_token"
+      user_id: "/data/user_id"
+
+  # Step 2: 抽出したトークンでユーザー情報取得
+  - name: "ユーザー情報取得"
+    base_url: "${api_host}"
+    tags: [api, users]
+    request:
+      method: GET
+      path: "/api/v1/users/${extract.user_id}"
+      headers:
+        Authorization: "Bearer ${extract.token}"
+    expected:
+      status: 200
+      content_type: "application/json"
+      headers:
+        x-request-id: ""
+
+  # Step 3: ヘルスチェック
+  - name: "ヘルスチェック"
+    base_url: "${api_host}"
+    tags: [api, smoke]
+    request:
+      method: GET
+      path: "/health"
+    expected:
+      status: 200
+      json_fields:
+        "/status": "ok"
+
+  # DataProviderによるパラメータ化APIテスト
+  - name: "エンドポイント疎通確認"
+    base_url: "${api_host}"
+    tags: [api, regression]
+    data_provider:
+      source: json
+      path: "./test-data/endpoints.json"
+    request:
+      method: "${data.method}"
+      path: "${data.path}"
+    expected:
+      status: 200
+
+# --- 静的解析 ---
+static_analysis:
+  patterns:
+    - "src/**/*.rs"
+    - "crates/*/src/**/*.rs"
+  rules:
+    - no-unwrap
+    - todo-comments
+    - unsafe-usage
+  tags: [static]

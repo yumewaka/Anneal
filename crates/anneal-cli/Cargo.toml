@@ -1,0 +1,31 @@
+[package]
+name = "anneal-cli"
+version.workspace = true
+edition.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "anneal"
+path = "src/main.rs"
+
+[build-dependencies]
+winresource = "0.1"
+
+[dependencies]
+anneal-core = { workspace = true }
+anneal-e2e = { workspace = true }
+anneal-api = { workspace = true }
+anneal-static = { workspace = true }
+anneal-generate = { workspace = true }
+anneal-recorder = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+reqwest = { workspace = true }
+notify = { workspace = true }
+notify-debouncer-mini = { workspace = true }

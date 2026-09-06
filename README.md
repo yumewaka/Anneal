@@ -1,93 +1,151 @@
-# anneal
+# Anneal
 
+Rust製のアプリケーション自動テストフレームワーク。YAML / TOML / JSON でテスト定義を記述し、複数種類のテストを統一的に実行・レポート生成できます。
 
+## 対象テスト
 
-## Getting started
+- **Web E2E テスト** — ヘッドレスブラウザ (Chromium) によるページ操作・検証・スクリーンショット
+- **ネイティブアプリ E2E テスト** — Tauri / egui 等のデスクトップアプリ起動・キー/マウス操作・ウィンドウキャプチャ
+- **WebAPI テスト** — HTTP リクエスト/レスポンスの検証、リクエストチェーン（値抽出→後続テスト）
+- **Rust 静的解析** — `syn` による AST 解析（unwrap 検出、unsafe 検出、TODO コメント等）
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## インストール
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.yumewaka.pgw.jp/rust/anneal.git
-git branch -M main
-git push -uf origin main
+```bash
+git clone <repository-url>
+cd Anneal
+cargo build --release
 ```
 
-## Integrate with your tools
+ビルド完了後、`target/release/anneal`（Windows では `anneal.exe`）が生成されます。
 
-- [ ] [Set up project integrations](https://git.yumewaka.pgw.jp/rust/anneal/-/settings/integrations)
+## 使い方
 
-## Collaborate with your team
+### テスト定義ファイルから実行
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+# 基本実行
+anneal run --file tests.yaml
 
-## Test and Deploy
+# プロファイル指定（dev / staging / prod 等の環境切替）
+anneal run --file tests.yaml --profile staging
 
-Use the built-in continuous integration in GitLab.
+# タグフィルター（AND / OR / NOT / 括弧に対応）
+anneal run --file tests.yaml --tags "api AND !slow"
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# 定義ファイルの検証のみ（dry-run）
+anneal dry-run --file tests.yaml
 
-***
+# ファイル変更監視 → 自動再実行
+anneal watch --file tests.yaml --dir src/
 
-# Editing this README
+# デフォルト設定ファイル(anneal.yaml/toml/json)を自動検出して実行
+anneal run-all
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 単発テスト
 
-## Suggestions for a good README
+```bash
+anneal web --url https://example.com
+anneal native --executable ./my-app.exe
+anneal api --base-url https://api.example.com
+anneal static --pattern "src/**/*.rs"
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### テスト定義ファイルの自動生成
 
-## Name
-Choose a self-explaining name for your project.
+ソースコード、OpenAPI 仕様、Tauri 設定、HTML、設計書からテスト定義を自動生成できます。
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+# プロジェクトを走査して自動検出
+anneal generate --auto --output-file tests.yaml
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# Rust ソースから（axum/actix-web/rocket のルート抽出）
+anneal generate --source ./src --output-file tests.yaml
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+# OpenAPI 仕様から
+anneal generate --openapi ./openapi.json --output-file tests.yaml
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+# 設計書(Markdown)から
+anneal generate --doc ./docs/design.md --output-file tests.yaml
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### 操作レコーディング（GUIアプリ向け）
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+ターゲットアプリを起動し、ユーザーの実操作（キー入力、マウス操作）をグローバルフックで監視してテスト定義に変換します。
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+anneal record --executable ./target/release/my-app.exe \
+              --output-file tests/recorded.yaml \
+              --name "新規テスト"
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+録画中のホットキー:
+- **F12** — スクリーンショットマーカー挿入
+- **Ctrl+Alt+Q** — 録画停止 + YAML 保存
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## テスト定義ファイル
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+YAML / TOML / JSON の3形式に対応（拡張子で自動判別）。サンプルは [examples/](examples/) を参照。
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### 主な機能
 
-## License
-For open source projects, say how it is licensed.
+| 機能 | 説明 |
+|------|------|
+| リトライ | テスト毎またはグローバルに最大試行回数・バックオフ設定 |
+| 並列実行 | `parallel: true` でWeb/Native/APIグループを並列実行 |
+| 環境プロファイル | `profiles` で dev/staging/prod のURL・変数を切替 |
+| 変数展開 | `${var}`, `${env.VAR}`, `${extract.name}` を URL・ヘッダー・ボディ内で展開 |
+| APIチェーン | レスポンスから値抽出 → 後続テストで自動参照 |
+| ベースライン比較 | スクリーンショットの差分検出（閾値設定可） |
+| データプロバイダー | CSV/JSON からパラメータ化テスト |
+| フック | before_all / after_all / before_each / after_each (Shell / HTTP / Wait / Log) |
+| タグフィルター | `"(api OR web) AND !slow"` 形式の論理式 |
+| レポート | JSON / HTML / JUnit XML / カスタムプラグイン |
+| ネイティブ操作 | キー入力 / マウスクリック / ドラッグ / ホイール / ウィンドウリサイズ等 |
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### ネイティブアプリ向けアクション
+
+| アクション | 用途 |
+|-----------|------|
+| `key_press` / `key_down` / `key_up` | 単一キー入力 |
+| `type_text` | 文字列入力（キーボードレイアウト非依存） |
+| `hotkey` | 修飾キー付きショートカット (`ctrl+shift+p`) |
+| `click` / `right_click` / `double_click` | マウスクリック |
+| `mouse_move` / `drag` / `scroll` | マウス移動・ドラッグ・ホイール |
+| `screenshot_window` / `screenshot_full` | スクリーンショット |
+| `resize_window` / `move_window` / `maximize_window` 等 | ウィンドウ制御 |
+| `focus_window` / `close_window` | ウィンドウ操作 |
+| `shell` / `wait` / `wait_ms` / `log` | ユーティリティ |
+
+## プロジェクト構造
+
+```
+crates/
+  anneal-core/      コア（型定義、ランナー、レポーター、リトライ、フック、テンプレート、タグフィルター、ベースライン管理）
+  anneal-e2e/       E2Eテスト（web: chromiumoxide、native: xcap + OS別入力API）
+  anneal-api/       WebAPIテスト（reqwest、チェーン対応）
+  anneal-static/    Rust静的解析（syn）
+  anneal-generate/  テスト定義ファイル自動生成
+  anneal-recorder/  操作レコーダー（rdev によるグローバルフック）
+  anneal-cli/       CLIバイナリ（clap）
+examples/           テスト定義ファイルのサンプル
+design/             設計書 / ユーザマニュアル
+```
+
+## プラットフォーム対応
+
+| OS | 入力シミュレーション | ウィンドウ操作 | 録画 | 必要な追加ツール |
+|----|------------------|--------------|------|----------------|
+| Windows | SendInput API 直接呼び出し | PowerShell + user32.dll | rdev (Win32 hooks) | なし |
+| Linux | xdotool | xdotool | rdev (X11) | xdotool |
+| macOS | osascript / cliclick | osascript | rdev (Quartz) | cliclick (任意) |
+
+## 開発
+
+```bash
+cargo build                  # ビルド
+cargo test                   # 全テスト実行
+cargo test -p anneal-core    # コアクレートのみ
+cargo build --release        # リリースビルド（実行ファイルにアイコン埋込）
+```

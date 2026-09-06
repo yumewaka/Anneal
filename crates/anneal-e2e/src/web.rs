@@ -1,0 +1,405 @@
+use anneal_core::config::{WebAction, WebAssertion, WebTestDef};
+use anneal_core::types::{TestCase, TestContext, TestOutcome, TestResult};
+use anneal_core::Screenshot;
+use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::page::Page;
+use futures::StreamExt;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+/// Webブラウザ E2E テストクライアント
+pub struct WebTestClient {
+    browser: Browser,
+    _handle: tokio::task::JoinHandle<()>,
+}
+
+impl WebTestClient {
+    pub async fn new() -> anneal_core::Result<Self> {
+        Self::with_config(true).await
+    }
+
+    pub async fn with_config(headless: bool) -> anneal_core::Result<Self> {
+        let mut builder = BrowserConfig::builder();
+        if headless {
+            builder = builder.arg("--headless=new");
+        }
+        let config = builder
+            .build()
+            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+
+        let (browser, mut handler) = Browser::launch(config)
+            .await
+            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+
+        let handle = tokio::spawn(async move {
+            while let Some(event) = handler.next().await {
+                if event.is_err() {
+                    break;
+                }
+            }
+        });
+
+        Ok(Self {
+            browser,
+            _handle: handle,
+        })
+    }
+
+    pub async fn new_page(&self, url: &str) -> anneal_core::Result<Page> {
+        self.browser
+            .new_page(url)
+            .await
+            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))
+    }
+
+    pub async fn take_screenshot(
+        &self,
+        page: &Page,
+        label: &str,
+    ) -> anneal_core::Result<Screenshot> {
+        let png_data = page
+            .screenshot(
+                chromiumoxide::page::ScreenshotParams::builder()
+                    .full_page(true)
+                    .build(),
+            )
+            .await
+            .map_err(|e| anneal_core::AppTestError::Screenshot(e.to_string()))?;
+
+        let image = image::load_from_memory(&png_data)
+            .map_err(|e| anneal_core::AppTestError::Screenshot(e.to_string()))?;
+
+        Ok(Screenshot::new(image, label))
+    }
+
+    /// テスト定義からWeb E2Eテストを実行
+    pub async fn run_test_def(
+        &self,
+        test_def: &WebTestDef,
+        ctx: &TestContext,
+    ) -> anneal_core::Result<TestResult> {
+        self.run_test_def_with_baseline(test_def, ctx, None).await
+    }
+
+    /// テスト定義からWeb E2Eテストを実行（ベースライン比較付き）
+    pub async fn run_test_def_with_baseline(
+        &self,
+        test_def: &WebTestDef,
+        ctx: &TestContext,
+        baseline: Option<&anneal_core::BaselineManager>,
+    ) -> anneal_core::Result<TestResult> {
+        let start = Instant::now();
+        let started_at = chrono::Utc::now();
+        let mut screenshots: Vec<PathBuf> = Vec::new();
+        let ss_dir = ctx.output_dir.join("screenshots");
+
+        // ページを開く
+        let page = self.new_page(&test_def.url).await?;
+        tokio::time::sleep(Duration::from_secs(test_def.wait_secs)).await;
+
+        // 初期スクリーンショット + ベースライン比較
+        if ctx.capture_screenshots {
+            if let Ok(ss) = self
+                .take_screenshot(&page, &format!("{}_initial", test_def.name))
+                .await
+            {
+                if let Some(bm) = baseline {
+                    if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &format!("{}_initial", test_def.name)) {
+                        let msg: String = e.to_string();
+                        return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                    }
+                }
+                anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
+            }
+        }
+
+        // アクションを実行
+        if let Err(e) = self
+            .execute_actions(&page, &test_def.actions, &test_def.name, ctx, &mut screenshots, baseline)
+            .await
+        {
+            return Ok(make_result(
+                test_def,
+                TestOutcome::Failed,
+                Some(format!("Action failed: {}", e)),
+                start.elapsed(),
+                screenshots,
+                started_at,
+            ));
+        }
+
+        // アサーションを検証
+        if let Err(e) = self.verify_assertions(&page, &test_def.assertions).await {
+            return Ok(make_result(
+                test_def,
+                TestOutcome::Failed,
+                Some(format!("Assertion failed: {}", e)),
+                start.elapsed(),
+                screenshots,
+                started_at,
+            ));
+        }
+
+        Ok(make_result(
+            test_def,
+            TestOutcome::Passed,
+            None,
+            start.elapsed(),
+            screenshots,
+            started_at,
+        ))
+    }
+
+    /// アクション一覧を実行
+    async fn execute_actions(
+        &self,
+        page: &Page,
+        actions: &[WebAction],
+        test_name: &str,
+        ctx: &TestContext,
+        screenshots: &mut Vec<PathBuf>,
+        baseline: Option<&anneal_core::BaselineManager>,
+    ) -> anneal_core::Result<()> {
+        let ss_dir = ctx.output_dir.join("screenshots");
+
+        for (i, action) in actions.iter().enumerate() {
+            tracing::debug!("  Action [{}/{}]: {:?}", i + 1, actions.len(), action);
+
+            match action {
+                WebAction::Navigate { url } => {
+                    page.goto(url)
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                }
+                WebAction::Click { selector } => {
+                    page.find_element(selector)
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(format!(
+                            "Element not found '{}': {}", selector, e
+                        )))?
+                        .click()
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                }
+                WebAction::Type { selector, text } => {
+                    page.find_element(selector)
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(format!(
+                            "Element not found '{}': {}", selector, e
+                        )))?
+                        .type_str(text)
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+                }
+                WebAction::Wait { secs } => {
+                    tokio::time::sleep(Duration::from_secs(*secs)).await;
+                }
+                WebAction::Screenshot { label } => {
+                    if ctx.capture_screenshots {
+                        let full_label = format!("{}_{}", test_name, label);
+                        if let Ok(ss) = self.take_screenshot(page, &full_label).await {
+                            if let Some(bm) = baseline {
+                                anneal_core::screenshot::check_baseline(bm, &ss, &full_label)?;
+                            }
+                            anneal_core::screenshot::save_screenshot(&ss, &ss_dir, screenshots);
+                        }
+                    }
+                }
+                WebAction::Execute { script } => {
+                    page.evaluate_expression(script)
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// アサーション一覧を検証
+    async fn verify_assertions(
+        &self,
+        page: &Page,
+        assertions: &[WebAssertion],
+    ) -> anneal_core::Result<()> {
+        for assertion in assertions {
+            match assertion {
+                WebAssertion::TitleEquals { expected } => {
+                    let title = get_title(page).await?;
+                    if title != *expected {
+                        return Err(anneal_core::AppTestError::AssertionFailure {
+                            expected: expected.clone(),
+                            actual: title,
+                        });
+                    }
+                }
+                WebAssertion::TitleContains { expected } => {
+                    let title = get_title(page).await?;
+                    if !title.contains(expected.as_str()) {
+                        return Err(anneal_core::AppTestError::AssertionFailure {
+                            expected: format!("title contains '{}'", expected),
+                            actual: title,
+                        });
+                    }
+                }
+                WebAssertion::ElementExists { selector } => {
+                    page.find_element(selector).await.map_err(|_| {
+                        anneal_core::AppTestError::AssertionFailure {
+                            expected: format!("element '{}' exists", selector),
+                            actual: "element not found".to_string(),
+                        }
+                    })?;
+                }
+                WebAssertion::ElementText { selector, expected } => {
+                    let element = page.find_element(selector).await.map_err(|_| {
+                        anneal_core::AppTestError::AssertionFailure {
+                            expected: format!("element '{}' exists", selector),
+                            actual: "element not found".to_string(),
+                        }
+                    })?;
+                    let text: String = element
+                        .inner_text()
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?
+                        .unwrap_or_default();
+                    if text != *expected {
+                        return Err(anneal_core::AppTestError::AssertionFailure {
+                            expected: expected.clone(),
+                            actual: text,
+                        });
+                    }
+                }
+                WebAssertion::UrlEquals { expected } => {
+                    let url = get_url(page).await?;
+                    if url != *expected {
+                        return Err(anneal_core::AppTestError::AssertionFailure {
+                            expected: expected.clone(),
+                            actual: url,
+                        });
+                    }
+                }
+                WebAssertion::UrlContains { expected } => {
+                    let url = get_url(page).await?;
+                    if !url.contains(expected.as_str()) {
+                        return Err(anneal_core::AppTestError::AssertionFailure {
+                            expected: format!("url contains '{}'", expected),
+                            actual: url,
+                        });
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// 旧API互換: カスタムクロージャ付きテスト
+    pub async fn run_page_test<F, Fut>(
+        &self,
+        name: &str,
+        url: &str,
+        ctx: &TestContext,
+        test_fn: F,
+    ) -> anneal_core::Result<TestResult>
+    where
+        F: FnOnce(Page) -> Fut,
+        Fut: std::future::Future<Output = anneal_core::Result<()>>,
+    {
+        let start = Instant::now();
+        let started_at = chrono::Utc::now();
+        let page = self.new_page(url).await?;
+        tokio::time::sleep(Duration::from_secs(2)).await;
+
+        let mut screenshots = Vec::new();
+        if ctx.capture_screenshots {
+            if let Ok(ss) = self
+                .take_screenshot(&page, &format!("{}_before", name))
+                .await
+            {
+                if let Ok(path) = ss.save(&ctx.output_dir.join("screenshots")) {
+                    screenshots.push(path);
+                }
+            }
+        }
+
+        let outcome = match test_fn(page).await {
+            Ok(()) => TestOutcome::Passed,
+            Err(e) => {
+                return Ok(TestResult {
+                    test_case: TestCase {
+                        name: name.to_string(),
+                        description: None,
+                        category: "e2e-web".to_string(),
+                        tags: vec!["web".to_string()],
+                    },
+                    outcome: TestOutcome::Failed,
+                    message: Some(e.to_string()),
+                    duration: start.elapsed(),
+                    screenshots,
+                    metadata: HashMap::new(),
+                    started_at,
+                });
+            }
+        };
+
+        Ok(TestResult {
+            test_case: TestCase {
+                name: name.to_string(),
+                description: None,
+                category: "e2e-web".to_string(),
+                tags: vec!["web".to_string()],
+            },
+            outcome,
+            message: None,
+            duration: start.elapsed(),
+            screenshots,
+            metadata: HashMap::new(),
+            started_at,
+        })
+    }
+}
+
+async fn get_title(page: &Page) -> anneal_core::Result<String> {
+    let result: String = page
+        .evaluate_expression("document.title")
+        .await
+        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?
+        .into_value()
+        .map_err(|e| anneal_core::AppTestError::Browser(format!("Failed to get title: {:?}", e)))?;
+    Ok(result)
+}
+
+async fn get_url(page: &Page) -> anneal_core::Result<String> {
+    let result: String = page
+        .evaluate_expression("window.location.href")
+        .await
+        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?
+        .into_value()
+        .map_err(|e| anneal_core::AppTestError::Browser(format!("Failed to get URL: {:?}", e)))?;
+    Ok(result)
+}
+
+fn make_result(
+    test_def: &WebTestDef,
+    outcome: TestOutcome,
+    message: Option<String>,
+    duration: Duration,
+    screenshots: Vec<PathBuf>,
+    started_at: chrono::DateTime<chrono::Utc>,
+) -> TestResult {
+    TestResult {
+        test_case: TestCase {
+            name: test_def.name.clone(),
+            description: test_def.description.clone(),
+            category: "e2e-web".to_string(),
+            tags: test_def.tags.clone(),
+        },
+        outcome,
+        message,
+        duration,
+        screenshots,
+        metadata: HashMap::new(),
+        started_at,
+    }
+}
