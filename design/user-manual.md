@@ -2,7 +2,7 @@
 title: "Anneal ユーザマニュアル"
 subtitle: "アプリケーション自動テストフレームワーク"
 date: "2026年12月26日"
-version: "1.2.0"
+version: "1.2.1"
 lang: ja
 toc: true
 toc-depth: 3
@@ -15,7 +15,7 @@ header-includes:
   - \usepackage{fancyhdr}
   - \pagestyle{fancy}
   - \fancyhead[L]{Anneal ユーザマニュアル}
-  - \fancyhead[R]{v1.2.0}
+  - \fancyhead[R]{v1.2.1}
   - \fancyfoot[C]{\thepage}
 ---
 
