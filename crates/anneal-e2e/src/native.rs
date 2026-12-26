@@ -18,9 +18,7 @@ impl NativeTestClient {
     pub fn launch(executable: &Path, args: &[&str]) -> anneal_core::Result<Self> {
         // 相対パスを絶対パスに正規化（Windows / Unix 両対応）
         let resolved = if executable.is_relative() {
-            let abs = std::env::current_dir()
-                .unwrap_or_default()
-                .join(executable);
+            let abs = std::env::current_dir().unwrap_or_default().join(executable);
             if abs.exists() {
                 abs
             } else {
@@ -32,7 +30,11 @@ impl NativeTestClient {
         };
 
         // Windows: パスに / が混在している場合に正規化
-        let resolved = PathBuf::from(resolved.to_string_lossy().replace('/', std::path::MAIN_SEPARATOR_STR));
+        let resolved = PathBuf::from(
+            resolved
+                .to_string_lossy()
+                .replace('/', std::path::MAIN_SEPARATOR_STR),
+        );
 
         if !resolved.exists() {
             return Err(anneal_core::AppTestError::ProcessLaunch(format!(
@@ -48,18 +50,19 @@ impl NativeTestClient {
             .unwrap_or("unknown")
             .to_string();
 
-        tracing::debug!("Launching: {} (resolved from {})", resolved.display(), executable.display());
+        tracing::debug!(
+            "Launching: {} (resolved from {})",
+            resolved.display(),
+            executable.display()
+        );
 
-        let child = Command::new(&resolved)
-            .args(args)
-            .spawn()
-            .map_err(|e| {
-                anneal_core::AppTestError::ProcessLaunch(format!(
-                    "Failed to launch {}: {}",
-                    resolved.display(),
-                    e
-                ))
-            })?;
+        let child = Command::new(&resolved).args(args).spawn().map_err(|e| {
+            anneal_core::AppTestError::ProcessLaunch(format!(
+                "Failed to launch {}: {}",
+                resolved.display(),
+                e
+            ))
+        })?;
 
         tracing::info!("Launched application: {} (PID: {})", app_name, child.id());
 
@@ -141,7 +144,14 @@ impl NativeTestClient {
                 Ok(ss) => {
                     if let Some(bm) = baseline {
                         if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &label) {
-                            return Ok(make_native_result(test_def, TestOutcome::Failed, Some(e.to_string()), start.elapsed(), screenshots, started_at));
+                            return Ok(make_native_result(
+                                test_def,
+                                TestOutcome::Failed,
+                                Some(e.to_string()),
+                                start.elapsed(),
+                                screenshots,
+                                started_at,
+                            ));
                         }
                     }
                     anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
@@ -149,7 +159,14 @@ impl NativeTestClient {
                 // ベースライン比較の指定があるのに撮れなければ比較できないので、失敗とする
                 Err(e) if baseline.is_some() => {
                     let msg = format!("Initial screenshot failed: {}", e);
-                    return Ok(make_native_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                    return Ok(make_native_result(
+                        test_def,
+                        TestOutcome::Failed,
+                        Some(msg),
+                        start.elapsed(),
+                        screenshots,
+                        started_at,
+                    ));
                 }
                 Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
@@ -157,13 +174,33 @@ impl NativeTestClient {
 
         // アクションを実行
         if let Err(e) = self
-            .execute_actions(&test_def.actions, &test_def.name, ctx, &mut screenshots, baseline)
+            .execute_actions(
+                &test_def.actions,
+                &test_def.name,
+                ctx,
+                &mut screenshots,
+                baseline,
+            )
             .await
         {
-            return Ok(make_native_result(test_def, TestOutcome::Failed, Some(format!("Action failed: {}", e)), start.elapsed(), screenshots, started_at));
+            return Ok(make_native_result(
+                test_def,
+                TestOutcome::Failed,
+                Some(format!("Action failed: {}", e)),
+                start.elapsed(),
+                screenshots,
+                started_at,
+            ));
         }
 
-        Ok(make_native_result(test_def, TestOutcome::Passed, None, start.elapsed(), screenshots, started_at))
+        Ok(make_native_result(
+            test_def,
+            TestOutcome::Passed,
+            None,
+            start.elapsed(),
+            screenshots,
+            started_at,
+        ))
     }
 
     /// 対象ウィンドウにフォーカスを強制設定
@@ -229,7 +266,13 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
         #[cfg(target_os = "linux")]
         {
             let _ = tokio::process::Command::new("xdotool")
-                .args(["search", "--name", &self.app_name, "windowactivate", "--sync"])
+                .args([
+                    "search",
+                    "--name",
+                    &self.app_name,
+                    "windowactivate",
+                    "--sync",
+                ])
                 .output()
                 .await;
         }
@@ -259,19 +302,25 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
         let ss_dir = ctx.output_dir.join("screenshots");
 
         // キー入力/マウスアクションを含む場合、先にフォーカスを確保
-        let needs_focus = actions.iter().any(|a| matches!(a,
-            NativeAction::KeyPress { .. }
-            | NativeAction::KeyDown { .. }
-            | NativeAction::KeyUp { .. }
-            | NativeAction::TypeText { .. }
-            | NativeAction::Hotkey { .. }
-            | NativeAction::Click { .. }
-            | NativeAction::DoubleClick { .. }
-            | NativeAction::RightClick { .. }
-            | NativeAction::Drag { .. }
-        ));
+        let needs_focus = actions.iter().any(|a| {
+            matches!(
+                a,
+                NativeAction::KeyPress { .. }
+                    | NativeAction::KeyDown { .. }
+                    | NativeAction::KeyUp { .. }
+                    | NativeAction::TypeText { .. }
+                    | NativeAction::Hotkey { .. }
+                    | NativeAction::Click { .. }
+                    | NativeAction::DoubleClick { .. }
+                    | NativeAction::RightClick { .. }
+                    | NativeAction::Drag { .. }
+            )
+        });
         if needs_focus {
-            tracing::debug!("  Auto-focusing window '{}' before input actions", self.app_name);
+            tracing::debug!(
+                "  Auto-focusing window '{}' before input actions",
+                self.app_name
+            );
             self.ensure_focus().await?;
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
@@ -370,7 +419,12 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
                     input::mouse_move(*x, *y);
                     tokio::time::sleep(Duration::from_millis(50)).await;
                 }
-                NativeAction::Drag { from_x, from_y, to_x, to_y } => {
+                NativeAction::Drag {
+                    from_x,
+                    from_y,
+                    to_x,
+                    to_y,
+                } => {
                     input::mouse_move(*from_x, *from_y);
                     std::thread::sleep(std::time::Duration::from_millis(50));
                     // mouse down
@@ -450,14 +504,20 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
                 }
                 NativeAction::Shell { command } => {
                     tracing::info!("[native] Shell: {}", command);
-                    let output = tokio::process::Command::new(if cfg!(windows) { "cmd" } else { "sh" })
-                        .args(if cfg!(windows) { vec!["/C", command.as_str()] } else { vec!["-c", command.as_str()] })
-                        .output()
-                        .await?;
+                    let output =
+                        tokio::process::Command::new(if cfg!(windows) { "cmd" } else { "sh" })
+                            .args(if cfg!(windows) {
+                                vec!["/C", command.as_str()]
+                            } else {
+                                vec!["-c", command.as_str()]
+                            })
+                            .output()
+                            .await?;
                     if !output.status.success() {
                         let stderr = String::from_utf8_lossy(&output.stderr);
                         return Err(anneal_core::AppTestError::Other(anyhow::anyhow!(
-                            "Shell command failed: {}", stderr
+                            "Shell command failed: {}",
+                            stderr
                         )));
                     }
                 }
@@ -587,11 +647,11 @@ async fn window_action(app_name: &str, ps_script: &str) -> anneal_core::Result<(
     #[cfg(target_os = "macos")]
     {
         let _ = ps_script;
-        tracing::debug!("[native] macOS window action for '{}' (osascript)", app_name);
-        let script = format!(
-            r#"tell application "{}" to activate"#,
+        tracing::debug!(
+            "[native] macOS window action for '{}' (osascript)",
             app_name
         );
+        let script = format!(r#"tell application "{}" to activate"#, app_name);
         let _ = tokio::process::Command::new("osascript")
             .args(["-e", &script])
             .output()

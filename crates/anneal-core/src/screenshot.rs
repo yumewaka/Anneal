@@ -105,8 +105,8 @@ impl BaselineManager {
 
         if baseline_path.exists() && !self.update_baseline {
             // 既存ベースラインと比較
-            let baseline_image = image::open(&baseline_path)
-                .map_err(|e| AppTestError::Screenshot(e.to_string()))?;
+            let baseline_image =
+                image::open(&baseline_path).map_err(|e| AppTestError::Screenshot(e.to_string()))?;
             let baseline = Screenshot::new(baseline_image, format!("{}_baseline", label));
 
             let diff = screenshot.compare(&baseline)?;
@@ -157,11 +157,7 @@ pub struct BaselineResult {
 
 /// ベースライン比較の結果を TestOutcome 判定に変換するヘルパー。
 /// 失敗時にエラーを返す。成功・新規の場合は Ok(())。
-pub fn check_baseline(
-    bm: &BaselineManager,
-    screenshot: &Screenshot,
-    label: &str,
-) -> Result<()> {
+pub fn check_baseline(bm: &BaselineManager, screenshot: &Screenshot, label: &str) -> Result<()> {
     let br = bm.compare_or_create(screenshot, label)?;
     if !br.passed {
         return Err(AppTestError::Screenshot(format!(

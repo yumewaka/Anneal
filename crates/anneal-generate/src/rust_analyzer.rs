@@ -97,8 +97,7 @@ fn extract_axum_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     let mut routes = Vec::new();
 
     // .route("path", method(handler)) パターン
-    let route_re =
-        Regex::new(r#"\.route\(\s*"([^"]+)"\s*,\s*([^)]+\))\s*\)"#).unwrap();
+    let route_re = Regex::new(r#"\.route\(\s*"([^"]+)"\s*,\s*([^)]+\))\s*\)"#).unwrap();
     let method_re = Regex::new(r"(get|post|put|delete|patch|head|options)\((\w+)\)").unwrap();
 
     for (line_num, line) in source.lines().enumerate() {
@@ -168,8 +167,7 @@ fn extract_actix_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     }
 
     // web::resource("/path").route(web::get().to(handler)) パターン
-    let resource_re =
-        Regex::new(r#"resource\(\s*"([^"]+)"\s*\)"#).unwrap();
+    let resource_re = Regex::new(r#"resource\(\s*"([^"]+)"\s*\)"#).unwrap();
     let web_method_re =
         Regex::new(r#"web::(get|post|put|delete|patch)\(\s*\)\s*\.to\(\s*(\w+)"#).unwrap();
 
@@ -196,10 +194,9 @@ fn extract_actix_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
 fn extract_rocket_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     let mut routes = Vec::new();
 
-    let attr_re = Regex::new(
-        r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"(?:\s*,\s*[^)]*)?\)\]"#,
-    )
-    .unwrap();
+    let attr_re =
+        Regex::new(r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"(?:\s*,\s*[^)]*)?\)\]"#)
+            .unwrap();
 
     let lines: Vec<&str> = source.lines().collect();
     for (i, line) in lines.iter().enumerate() {

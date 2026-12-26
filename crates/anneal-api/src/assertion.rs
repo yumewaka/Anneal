@@ -88,12 +88,12 @@ impl ResponseAssertion {
             .await
             .map_err(|e| anneal_core::AppTestError::Parse(e.to_string()))?;
 
-        let actual = body
-            .pointer(field)
-            .ok_or_else(|| anneal_core::AppTestError::AssertionFailure {
-                expected: format!("field '{}' exists", field),
-                actual: "field not found".to_string(),
-            })?;
+        let actual =
+            body.pointer(field)
+                .ok_or_else(|| anneal_core::AppTestError::AssertionFailure {
+                    expected: format!("field '{}' exists", field),
+                    actual: "field not found".to_string(),
+                })?;
 
         if actual != expected {
             return Err(anneal_core::AppTestError::AssertionFailure {

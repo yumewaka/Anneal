@@ -1,10 +1,10 @@
-use anyhow::Result;
 use anneal_core::config::{
     ApiTestDef, NativeTestDef, RetryConfig, StaticAnalysisDef, TestDefinition, WebTestDef,
 };
 use anneal_core::screenshot::BaselineManager;
 use anneal_core::template::TemplateContext;
 use anneal_core::types::{TestCase, TestContext, TestOutcome, TestResult};
+use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -188,8 +188,7 @@ async fn main() -> Result<()> {
         } => {
             tracing::info!("Starting Native E2E test: {}", executable.display());
             let args_ref: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-            let mut client =
-                anneal_e2e::native::NativeTestClient::launch(&executable, &args_ref)?;
+            let mut client = anneal_e2e::native::NativeTestClient::launch(&executable, &args_ref)?;
             tokio::time::sleep(std::time::Duration::from_secs(3)).await;
             let ctx = TestContext {
                 capture_screenshots: !no_screenshot,
@@ -342,7 +341,11 @@ async fn main() -> Result<()> {
             println!("  API tests:         {}", def.api_tests.len());
             println!(
                 "  Static analysis:   {}",
-                if def.static_analysis.is_some() { "yes" } else { "no" }
+                if def.static_analysis.is_some() {
+                    "yes"
+                } else {
+                    "no"
+                }
             );
         }
 
@@ -361,8 +364,7 @@ async fn main() -> Result<()> {
                 launch_wait_secs: launch_wait,
             };
             // rdev::listen は同期 API なので spawn_blocking で実行
-            tokio::task::spawn_blocking(move || anneal_recorder::record(opts))
-                .await??;
+            tokio::task::spawn_blocking(move || anneal_recorder::record(opts)).await??;
         }
 
         Commands::RunAll { config } => {
@@ -390,12 +392,7 @@ async fn main() -> Result<()> {
 
 /// デフォルト設定ファイルを検索
 fn find_default_config() -> Option<PathBuf> {
-    let candidates = [
-        "anneal.yaml",
-        "anneal.yml",
-        "anneal.toml",
-        "anneal.json",
-    ];
+    let candidates = ["anneal.yaml", "anneal.yml", "anneal.toml", "anneal.json"];
     for name in &candidates {
         let path = PathBuf::from(name);
         if path.exists() {
@@ -474,7 +471,10 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
             3 // Web + Native + API の3グループがデフォルト上限
         };
         let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(max_conc));
-        tracing::info!("Running tests in parallel (max_concurrency={})...", max_conc);
+        tracing::info!(
+            "Running tests in parallel (max_concurrency={})...",
+            max_conc
+        );
         let mut handles = Vec::new();
 
         // Web テスト（並列）
@@ -487,8 +487,19 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
             let tctx_c = tctx.clone();
             let sem = semaphore.clone();
             handles.push(tokio::spawn(async move {
-                let _permit = sem.acquire().await.map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
-                run_web_tests_inner(&web_defs, &ctx_c, &retry, &hooks, baseline_c.as_ref(), &tctx_c).await
+                let _permit = sem
+                    .acquire()
+                    .await
+                    .map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
+                run_web_tests_inner(
+                    &web_defs,
+                    &ctx_c,
+                    &retry,
+                    &hooks,
+                    baseline_c.as_ref(),
+                    &tctx_c,
+                )
+                .await
             }));
         }
 
@@ -502,9 +513,19 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
             let tctx_c = tctx.clone();
             let sem = semaphore.clone();
             handles.push(tokio::spawn(async move {
-                let _permit = sem.acquire().await.map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
-                run_native_tests_inner(&nat_defs, &ctx_c, &retry, &hooks, baseline_c.as_ref(), &tctx_c)
+                let _permit = sem
+                    .acquire()
                     .await
+                    .map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
+                run_native_tests_inner(
+                    &nat_defs,
+                    &ctx_c,
+                    &retry,
+                    &hooks,
+                    baseline_c.as_ref(),
+                    &tctx_c,
+                )
+                .await
             }));
         }
 
@@ -516,7 +537,10 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
             let stop = def.settings.stop_chain_on_failure;
             let sem = semaphore.clone();
             handles.push(tokio::spawn(async move {
-                let _permit = sem.acquire().await.map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
+                let _permit = sem
+                    .acquire()
+                    .await
+                    .map_err(|e| anyhow::anyhow!("Semaphore error: {}", e))?;
                 run_api_tests_chained(&api_defs, None, &tctx_c, &retry, stop).await
             }));
         }
@@ -607,7 +631,8 @@ async fn run_web_tests_inner(
     let headless = tests.first().map(|t| t.headless).unwrap_or(true);
     let client = anneal_e2e::web::WebTestClient::with_config(headless).await?;
     // 途中でエラーになってもブラウザを終了させるため、実行と終了を分ける
-    let results = run_web_tests_with_client(&client, tests, ctx, global_retry, hooks, baseline, tctx).await;
+    let results =
+        run_web_tests_with_client(&client, tests, ctx, global_retry, hooks, baseline, tctx).await;
     client.close().await;
     results
 }
@@ -669,13 +694,11 @@ async fn run_native_tests_inner(
         let resolved_exe = PathBuf::from(tctx.resolve(&test_def.executable.to_string_lossy()));
         let resolved_args: Vec<String> = test_def.args.iter().map(|a| tctx.resolve(a)).collect();
         let args_ref: Vec<&str> = resolved_args.iter().map(|s| s.as_str()).collect();
-        let launch_result =
-            anneal_e2e::native::NativeTestClient::launch(&resolved_exe, &args_ref);
+        let launch_result = anneal_e2e::native::NativeTestClient::launch(&resolved_exe, &args_ref);
 
         let result = match launch_result {
             Ok(mut client) => {
-                tokio::time::sleep(std::time::Duration::from_secs(test_def.launch_wait_secs))
-                    .await;
+                tokio::time::sleep(std::time::Duration::from_secs(test_def.launch_wait_secs)).await;
 
                 let retry_config = resolve_retry(&test_def.retry, global_retry);
                 let r = anneal_core::retry::with_retry(&retry_config, || async {
@@ -763,13 +786,18 @@ fn expand_web_data_providers(tests: &[WebTestDef]) -> Result<Vec<WebTestDef>> {
             let rows = dp.load()?;
             tracing::info!(
                 "DataProvider for '{}': {} rows from {}",
-                test.name, rows.len(), dp.path.display()
+                test.name,
+                rows.len(),
+                dp.path.display()
             );
             for (i, row) in rows.iter().enumerate() {
                 let mut t = test.clone();
                 t.name = format!("{} [row {}]", test.name, i + 1);
                 let row_ctx = anneal_core::template::TemplateContext {
-                    variables: row.iter().map(|(k, v)| (format!("data.{}", k), v.clone())).collect(),
+                    variables: row
+                        .iter()
+                        .map(|(k, v)| (format!("data.{}", k), v.clone()))
+                        .collect(),
                     ..Default::default()
                 };
                 t.url = row_ctx.resolve(&t.url);
@@ -790,13 +818,18 @@ fn expand_native_data_providers(tests: &[NativeTestDef]) -> Result<Vec<NativeTes
             let rows = dp.load()?;
             tracing::info!(
                 "DataProvider for '{}': {} rows from {}",
-                test.name, rows.len(), dp.path.display()
+                test.name,
+                rows.len(),
+                dp.path.display()
             );
             for (i, row) in rows.iter().enumerate() {
                 let mut t = test.clone();
                 t.name = format!("{} [row {}]", test.name, i + 1);
                 let row_ctx = anneal_core::template::TemplateContext {
-                    variables: row.iter().map(|(k, v)| (format!("data.{}", k), v.clone())).collect(),
+                    variables: row
+                        .iter()
+                        .map(|(k, v)| (format!("data.{}", k), v.clone()))
+                        .collect(),
                     ..Default::default()
                 };
                 t.args = t.args.iter().map(|a| row_ctx.resolve(a)).collect();
@@ -876,12 +909,8 @@ fn register_static_rules(analyzer: &mut anneal_static::StaticAnalyzer, rules: Op
     for rule_name in &rule_names {
         match *rule_name {
             "no-unwrap" => analyzer.add_rule(Box::new(anneal_static::rules::NoUnwrapRule)),
-            "todo-comments" => {
-                analyzer.add_rule(Box::new(anneal_static::rules::TodoCommentRule))
-            }
-            "unsafe-usage" => {
-                analyzer.add_rule(Box::new(anneal_static::rules::UnsafeUsageRule))
-            }
+            "todo-comments" => analyzer.add_rule(Box::new(anneal_static::rules::TodoCommentRule)),
+            "unsafe-usage" => analyzer.add_rule(Box::new(anneal_static::rules::UnsafeUsageRule)),
             other => tracing::warn!("Unknown rule: {}", other),
         }
     }
@@ -921,8 +950,7 @@ fn generate_reports(def: &TestDefinition, results: &[TestResult]) -> Result<()> 
             plugin_name: name.clone(),
             command: command.clone(),
         };
-        if let Err(e) = anneal_core::report::TestReporter::generate(&reporter, &suite, output_dir)
-        {
+        if let Err(e) = anneal_core::report::TestReporter::generate(&reporter, &suite, output_dir) {
             tracing::error!("Plugin reporter '{}' failed: {}", name, e);
         }
     }
@@ -1004,11 +1032,7 @@ fn print_dry_run(def: &TestDefinition) {
         println!("  [web]    {} -> {}", t.name, t.url);
     }
     for t in &def.native_tests {
-        println!(
-            "  [native] {} -> {}",
-            t.name,
-            t.executable.display()
-        );
+        println!("  [native] {} -> {}", t.name, t.executable.display());
     }
     for t in &def.api_tests {
         let dp_info = if t.data_provider.is_some() {
@@ -1119,10 +1143,7 @@ fn print_result(result: &TestResult) {
         TestOutcome::Skipped => "[SKIP]",
         TestOutcome::Error => "[ERR ]",
     };
-    println!(
-        "{} {} ({:?})",
-        icon, result.test_case.name, result.duration
-    );
+    println!("{} {} ({:?})", icon, result.test_case.name, result.duration);
     if let Some(ref msg) = result.message {
         println!("  -> {}", msg);
     }
@@ -1132,16 +1153,32 @@ fn print_result(result: &TestResult) {
 }
 
 fn print_suite_summary(results: &[TestResult]) {
-    let passed = results.iter().filter(|r| r.outcome == TestOutcome::Passed).count();
-    let failed = results.iter().filter(|r| r.outcome == TestOutcome::Failed).count();
-    let errors = results.iter().filter(|r| r.outcome == TestOutcome::Error).count();
-    let skipped = results.iter().filter(|r| r.outcome == TestOutcome::Skipped).count();
+    let passed = results
+        .iter()
+        .filter(|r| r.outcome == TestOutcome::Passed)
+        .count();
+    let failed = results
+        .iter()
+        .filter(|r| r.outcome == TestOutcome::Failed)
+        .count();
+    let errors = results
+        .iter()
+        .filter(|r| r.outcome == TestOutcome::Error)
+        .count();
+    let skipped = results
+        .iter()
+        .filter(|r| r.outcome == TestOutcome::Skipped)
+        .count();
 
     println!();
     println!("========================================");
     println!(
         "Results: {} passed, {} failed, {} errors, {} skipped (total: {})",
-        passed, failed, errors, skipped, results.len()
+        passed,
+        failed,
+        errors,
+        skipped,
+        results.len()
     );
     println!("========================================");
 }

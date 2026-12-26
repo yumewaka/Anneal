@@ -4,11 +4,7 @@ use std::future::Future;
 use std::time::Duration;
 
 /// リトライのコアロジック。結果を受け取り、リトライ判定を返す。
-fn should_retry(
-    result: &TestResult,
-    attempt: u32,
-    config: &RetryConfig,
-) -> bool {
+fn should_retry(result: &TestResult, attempt: u32, config: &RetryConfig) -> bool {
     match result.outcome {
         TestOutcome::Passed | TestOutcome::Skipped => {
             if attempt > 1 {

@@ -157,7 +157,14 @@ impl WebTestClient {
                     if let Some(bm) = baseline {
                         if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &label) {
                             let msg: String = e.to_string();
-                            return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                            return Ok(make_result(
+                                test_def,
+                                TestOutcome::Failed,
+                                Some(msg),
+                                start.elapsed(),
+                                screenshots,
+                                started_at,
+                            ));
                         }
                     }
                     anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
@@ -165,7 +172,14 @@ impl WebTestClient {
                 // ベースライン比較の指定があるのに撮れなければ比較できないので、失敗とする
                 Err(e) if baseline.is_some() => {
                     let msg = format!("Initial screenshot failed: {}", e);
-                    return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                    return Ok(make_result(
+                        test_def,
+                        TestOutcome::Failed,
+                        Some(msg),
+                        start.elapsed(),
+                        screenshots,
+                        started_at,
+                    ));
                 }
                 Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
@@ -173,7 +187,14 @@ impl WebTestClient {
 
         // アクションを実行
         if let Err(e) = self
-            .execute_actions(&page, &test_def.actions, &test_def.name, ctx, &mut screenshots, baseline)
+            .execute_actions(
+                &page,
+                &test_def.actions,
+                &test_def.name,
+                ctx,
+                &mut screenshots,
+                baseline,
+            )
             .await
         {
             return Ok(make_result(
@@ -233,9 +254,12 @@ impl WebTestClient {
                 WebAction::Click { selector } => {
                     page.find_element(selector)
                         .await
-                        .map_err(|e| anneal_core::AppTestError::Browser(format!(
-                            "Element not found '{}': {}", selector, e
-                        )))?
+                        .map_err(|e| {
+                            anneal_core::AppTestError::Browser(format!(
+                                "Element not found '{}': {}",
+                                selector, e
+                            ))
+                        })?
                         .click()
                         .await
                         .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
@@ -244,9 +268,12 @@ impl WebTestClient {
                 WebAction::Type { selector, text } => {
                     page.find_element(selector)
                         .await
-                        .map_err(|e| anneal_core::AppTestError::Browser(format!(
-                            "Element not found '{}': {}", selector, e
-                        )))?
+                        .map_err(|e| {
+                            anneal_core::AppTestError::Browser(format!(
+                                "Element not found '{}': {}",
+                                selector, e
+                            ))
+                        })?
                         .type_str(text)
                         .await
                         .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
@@ -447,7 +474,11 @@ async fn remove_profile_dir(path: &Path) {
             Ok(()) => return,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
             Err(e) if attempt == PROFILE_REMOVE_ATTEMPTS => {
-                tracing::warn!("Failed to remove browser profile '{}': {}", path.display(), e);
+                tracing::warn!(
+                    "Failed to remove browser profile '{}': {}",
+                    path.display(),
+                    e
+                );
             }
             Err(_) => tokio::time::sleep(PROFILE_REMOVE_INTERVAL).await,
         }

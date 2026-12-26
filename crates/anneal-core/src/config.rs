@@ -654,9 +654,10 @@ impl TestDefinition {
 
     /// プロファイルを適用してsettingsを上書き
     pub fn apply_profile(&mut self, profile_name: &str) -> Result<()> {
-        let overrides = self.profiles.get(profile_name).cloned().ok_or_else(|| {
-            AppTestError::Config(format!("Profile '{}' not found", profile_name))
-        })?;
+        let overrides =
+            self.profiles.get(profile_name).cloned().ok_or_else(|| {
+                AppTestError::Config(format!("Profile '{}' not found", profile_name))
+            })?;
 
         self.settings.env_vars.extend(overrides.env_vars);
         self.settings.variables.extend(overrides.variables);
@@ -767,10 +768,7 @@ impl DataProvider {
             }
             let mut row = HashMap::new();
             for (i, header) in headers.iter().enumerate() {
-                row.insert(
-                    header.to_string(),
-                    values.get(i).unwrap_or(&"").to_string(),
-                );
+                row.insert(header.to_string(), values.get(i).unwrap_or(&"").to_string());
             }
             rows.push(row);
         }
@@ -889,11 +887,17 @@ content_type = "application/json"
         assert_eq!(def.name, "Sample Test Suite");
         assert!(def.settings.parallel);
         assert_eq!(def.settings.retry.max_attempts, 3);
-        assert_eq!(def.settings.variables.get("base_api").unwrap(), "https://api.example.com");
+        assert_eq!(
+            def.settings.variables.get("base_api").unwrap(),
+            "https://api.example.com"
+        );
         assert!(def.profiles.contains_key("staging"));
         assert_eq!(def.hooks.before_all.len(), 1);
         assert_eq!(def.hooks.after_each.len(), 1);
-        assert_eq!(def.api_tests[0].extract.get("first_user_id").unwrap(), "/0/id");
+        assert_eq!(
+            def.api_tests[0].extract.get("first_user_id").unwrap(),
+            "/0/id"
+        );
     }
 
     #[test]
@@ -921,10 +925,22 @@ content_type = "application/json"
 
     #[test]
     fn test_format_detection() {
-        assert_eq!(ConfigFormat::from_extension(Path::new("test.yaml")).unwrap(), ConfigFormat::Yaml);
-        assert_eq!(ConfigFormat::from_extension(Path::new("test.yml")).unwrap(), ConfigFormat::Yaml);
-        assert_eq!(ConfigFormat::from_extension(Path::new("test.toml")).unwrap(), ConfigFormat::Toml);
-        assert_eq!(ConfigFormat::from_extension(Path::new("test.json")).unwrap(), ConfigFormat::Json);
+        assert_eq!(
+            ConfigFormat::from_extension(Path::new("test.yaml")).unwrap(),
+            ConfigFormat::Yaml
+        );
+        assert_eq!(
+            ConfigFormat::from_extension(Path::new("test.yml")).unwrap(),
+            ConfigFormat::Yaml
+        );
+        assert_eq!(
+            ConfigFormat::from_extension(Path::new("test.toml")).unwrap(),
+            ConfigFormat::Toml
+        );
+        assert_eq!(
+            ConfigFormat::from_extension(Path::new("test.json")).unwrap(),
+            ConfigFormat::Json
+        );
         assert!(ConfigFormat::from_extension(Path::new("test.txt")).is_err());
     }
 

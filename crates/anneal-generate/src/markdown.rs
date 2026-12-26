@@ -61,11 +61,13 @@ fn extract_table_scenarios(content: &str) -> Vec<TestScenario> {
                 .collect();
 
             // テスト関連のヘッダーか確認
-            let name_col = headers
-                .iter()
-                .position(|h| {
-                    h.contains("テスト") || h.contains("test") || h.contains("名前") || h.contains("name") || h.contains("項目")
-                });
+            let name_col = headers.iter().position(|h| {
+                h.contains("テスト")
+                    || h.contains("test")
+                    || h.contains("名前")
+                    || h.contains("name")
+                    || h.contains("項目")
+            });
 
             if let Some(name_idx) = name_col {
                 // セパレーター行をスキップ
@@ -76,10 +78,16 @@ fn extract_table_scenarios(content: &str) -> Vec<TestScenario> {
                 }
 
                 let step_col = headers.iter().position(|h| {
-                    h.contains("手順") || h.contains("step") || h.contains("操作") || h.contains("入力")
+                    h.contains("手順")
+                        || h.contains("step")
+                        || h.contains("操作")
+                        || h.contains("入力")
                 });
                 let expected_col = headers.iter().position(|h| {
-                    h.contains("期待") || h.contains("expected") || h.contains("結果") || h.contains("確認")
+                    h.contains("期待")
+                        || h.contains("expected")
+                        || h.contains("結果")
+                        || h.contains("確認")
                 });
 
                 // データ行をパース
@@ -225,10 +233,8 @@ fn extract_heading_scenarios(content: &str) -> Vec<TestScenario> {
 /// `GET /api/users` や `POST /api/login` のようなパターン
 fn extract_api_specs(content: &str) -> Vec<TestScenario> {
     let mut scenarios = Vec::new();
-    let api_re = Regex::new(
-        r"(?m)^(?:#+\s+)?`?(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)`?\s*$",
-    )
-    .unwrap();
+    let api_re =
+        Regex::new(r"(?m)^(?:#+\s+)?`?(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)`?\s*$").unwrap();
 
     let lines: Vec<&str> = content.lines().collect();
 
@@ -250,10 +256,7 @@ fn extract_api_specs(content: &str) -> Vec<TestScenario> {
             scenarios.push(TestScenario {
                 name,
                 description,
-                category: ScenarioCategory::Api {
-                    method,
-                    path,
-                },
+                category: ScenarioCategory::Api { method, path },
                 steps: vec![],
                 expected: vec![],
             });
@@ -265,11 +268,7 @@ fn extract_api_specs(content: &str) -> Vec<TestScenario> {
 
 fn detect_category(name: &str, steps: &[String]) -> ScenarioCategory {
     let lower = name.to_lowercase();
-    let all_text = format!(
-        "{} {}",
-        lower,
-        steps.join(" ").to_lowercase()
-    );
+    let all_text = format!("{} {}", lower, steps.join(" ").to_lowercase());
 
     // API関連キーワード
     let api_re = Regex::new(r"(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)").unwrap();
@@ -359,6 +358,9 @@ mod tests {
 "#;
         let scenarios = extract_api_specs(md);
         assert_eq!(scenarios.len(), 2);
-        assert!(matches!(scenarios[0].category, ScenarioCategory::Api { .. }));
+        assert!(matches!(
+            scenarios[0].category,
+            ScenarioCategory::Api { .. }
+        ));
     }
 }

@@ -80,9 +80,7 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
     let form_re = Regex::new(r"(?is)<form\b([^>]*)>(.*?)</form>").unwrap();
     let action_re = Regex::new(r#"action\s*=\s*["']([^"']*)["']"#).unwrap();
     let method_re = Regex::new(r#"method\s*=\s*["']([^"']*)["']"#).unwrap();
-    let input_re = Regex::new(
-        r#"(?i)<input\b([^>]*)>"#,
-    ).unwrap();
+    let input_re = Regex::new(r#"(?i)<input\b([^>]*)>"#).unwrap();
     let textarea_re = Regex::new(r#"(?i)<textarea\b([^>]*)>"#).unwrap();
     let select_re = Regex::new(r#"(?i)<select\b([^>]*)>"#).unwrap();
     let name_re = Regex::new(r#"name\s*=\s*["']([^"']*)["']"#).unwrap();
@@ -184,9 +182,9 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
         }
 
         // submit ボタン
-        let submit_selector = submit_re.find(body).map(|_| {
-            "button[type='submit']".to_string()
-        });
+        let submit_selector = submit_re
+            .find(body)
+            .map(|_| "button[type='submit']".to_string());
 
         forms.push(DetectedForm {
             action,
@@ -202,8 +200,8 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
 
 fn extract_links(html: &str, file: &str) -> Vec<DetectedLink> {
     let mut links = Vec::new();
-    let link_re = Regex::new(r#"(?is)<a\b[^>]*href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>"#)
-        .unwrap();
+    let link_re =
+        Regex::new(r#"(?is)<a\b[^>]*href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>"#).unwrap();
     let tag_strip = Regex::new(r"<[^>]+>").unwrap();
 
     for cap in link_re.captures_iter(html) {

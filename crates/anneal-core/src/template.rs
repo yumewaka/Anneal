@@ -2,8 +2,7 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-static VAR_PATTERN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\$\{([^}]+)\}").unwrap());
+static VAR_PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\$\{([^}]+)\}").unwrap());
 
 /// テンプレート変数の解決コンテキスト
 ///
@@ -95,7 +94,10 @@ mod tests {
     fn test_simple_variable() {
         let mut ctx = TemplateContext::new();
         ctx.set_var("host", "example.com");
-        assert_eq!(ctx.resolve("https://${host}/api"), "https://example.com/api");
+        assert_eq!(
+            ctx.resolve("https://${host}/api"),
+            "https://example.com/api"
+        );
     }
 
     #[test]
@@ -108,7 +110,8 @@ mod tests {
     #[test]
     fn test_env_variable() {
         let mut ctx = TemplateContext::new();
-        ctx.env_vars.insert("MY_VAR".to_string(), "hello".to_string());
+        ctx.env_vars
+            .insert("MY_VAR".to_string(), "hello".to_string());
         assert_eq!(ctx.resolve("${env.MY_VAR}"), "hello");
     }
 

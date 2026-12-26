@@ -180,10 +180,9 @@ impl TestRunner {
             let after_each = after_each.clone();
 
             let handle = tokio::spawn(async move {
-                let permit = sem
-                    .acquire()
-                    .await
-                    .map_err(|e| crate::AppTestError::Other(anyhow::anyhow!("Semaphore closed: {}", e)))?;
+                let permit = sem.acquire().await.map_err(|e| {
+                    crate::AppTestError::Other(anyhow::anyhow!("Semaphore closed: {}", e))
+                })?;
 
                 // before_each フック（失敗時はエラーを伝播）
                 if !before_each.is_empty() {

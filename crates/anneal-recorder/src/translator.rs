@@ -127,12 +127,16 @@ impl Translator {
             EventType::KeyPress(key) => self.on_key_press(key, event.name),
             EventType::KeyRelease(key) => self.on_key_release(key),
             EventType::ButtonPress(button) => self.on_button_press(button),
-            EventType::ButtonRelease(_button) => { /* 現状は press 時に Click として処理 */ }
+            EventType::ButtonRelease(_button) => { /* 現状は press 時に Click として処理 */
+            }
             EventType::MouseMove { x, y } => {
                 // 位置は追跡するがアクションとしては記録しない（次のクリックで使用）
                 self.last_mouse_pos = Some((x as i32, y as i32));
             }
-            EventType::Wheel { delta_x: _, delta_y } => {
+            EventType::Wheel {
+                delta_x: _,
+                delta_y,
+            } => {
                 self.flush_pending_text();
                 if delta_y != 0 {
                     let delta = if delta_y > 0 { 3 } else { -3 };
@@ -282,17 +286,43 @@ impl Default for Translator {
 fn key_to_name(key: Key) -> Option<String> {
     let name = match key {
         // 文字キー
-        Key::KeyA => "a", Key::KeyB => "b", Key::KeyC => "c", Key::KeyD => "d",
-        Key::KeyE => "e", Key::KeyF => "f", Key::KeyG => "g", Key::KeyH => "h",
-        Key::KeyI => "i", Key::KeyJ => "j", Key::KeyK => "k", Key::KeyL => "l",
-        Key::KeyM => "m", Key::KeyN => "n", Key::KeyO => "o", Key::KeyP => "p",
-        Key::KeyQ => "q", Key::KeyR => "r", Key::KeyS => "s", Key::KeyT => "t",
-        Key::KeyU => "u", Key::KeyV => "v", Key::KeyW => "w", Key::KeyX => "x",
-        Key::KeyY => "y", Key::KeyZ => "z",
+        Key::KeyA => "a",
+        Key::KeyB => "b",
+        Key::KeyC => "c",
+        Key::KeyD => "d",
+        Key::KeyE => "e",
+        Key::KeyF => "f",
+        Key::KeyG => "g",
+        Key::KeyH => "h",
+        Key::KeyI => "i",
+        Key::KeyJ => "j",
+        Key::KeyK => "k",
+        Key::KeyL => "l",
+        Key::KeyM => "m",
+        Key::KeyN => "n",
+        Key::KeyO => "o",
+        Key::KeyP => "p",
+        Key::KeyQ => "q",
+        Key::KeyR => "r",
+        Key::KeyS => "s",
+        Key::KeyT => "t",
+        Key::KeyU => "u",
+        Key::KeyV => "v",
+        Key::KeyW => "w",
+        Key::KeyX => "x",
+        Key::KeyY => "y",
+        Key::KeyZ => "z",
         // 数字キー
-        Key::Num0 => "0", Key::Num1 => "1", Key::Num2 => "2", Key::Num3 => "3",
-        Key::Num4 => "4", Key::Num5 => "5", Key::Num6 => "6", Key::Num7 => "7",
-        Key::Num8 => "8", Key::Num9 => "9",
+        Key::Num0 => "0",
+        Key::Num1 => "1",
+        Key::Num2 => "2",
+        Key::Num3 => "3",
+        Key::Num4 => "4",
+        Key::Num5 => "5",
+        Key::Num6 => "6",
+        Key::Num7 => "7",
+        Key::Num8 => "8",
+        Key::Num9 => "9",
         // 特殊キー
         Key::Return => "enter",
         Key::Tab => "tab",
@@ -309,15 +339,30 @@ fn key_to_name(key: Key) -> Option<String> {
         Key::PageUp => "pageup",
         Key::PageDown => "pagedown",
         // ファンクションキー
-        Key::F1 => "f1", Key::F2 => "f2", Key::F3 => "f3", Key::F4 => "f4",
-        Key::F5 => "f5", Key::F6 => "f6", Key::F7 => "f7", Key::F8 => "f8",
-        Key::F9 => "f9", Key::F10 => "f10", Key::F11 => "f11", Key::F12 => "f12",
+        Key::F1 => "f1",
+        Key::F2 => "f2",
+        Key::F3 => "f3",
+        Key::F4 => "f4",
+        Key::F5 => "f5",
+        Key::F6 => "f6",
+        Key::F7 => "f7",
+        Key::F8 => "f8",
+        Key::F9 => "f9",
+        Key::F10 => "f10",
+        Key::F11 => "f11",
+        Key::F12 => "f12",
         // 記号キー
-        Key::Minus => "-", Key::Equal => "=",
-        Key::LeftBracket => "[", Key::RightBracket => "]",
-        Key::SemiColon => ";", Key::Quote => "'",
-        Key::Comma => ",", Key::Dot => ".", Key::Slash => "/",
-        Key::BackQuote => "`", Key::BackSlash => "\\",
+        Key::Minus => "-",
+        Key::Equal => "=",
+        Key::LeftBracket => "[",
+        Key::RightBracket => "]",
+        Key::SemiColon => ";",
+        Key::Quote => "'",
+        Key::Comma => ",",
+        Key::Dot => ".",
+        Key::Slash => "/",
+        Key::BackQuote => "`",
+        Key::BackSlash => "\\",
         _ => return None,
     };
     Some(name.to_string())

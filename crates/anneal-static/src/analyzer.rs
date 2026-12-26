@@ -65,11 +65,7 @@ impl StaticAnalyzer {
             match self.analyze_file(path) {
                 Ok(findings) => {
                     if !findings.is_empty() {
-                        tracing::info!(
-                            "{}: {} findings",
-                            path.display(),
-                            findings.len()
-                        );
+                        tracing::info!("{}: {} findings", path.display(), findings.len());
                     }
                     all_findings.extend(findings);
                 }

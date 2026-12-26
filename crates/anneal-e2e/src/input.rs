@@ -144,7 +144,19 @@ mod platform {
     }
 
     fn is_extended_key(vk: u16) -> bool {
-        matches!(vk, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN | VK_HOME | VK_END | VK_PRIOR | VK_NEXT | VK_DELETE | VK_LWIN)
+        matches!(
+            vk,
+            VK_LEFT
+                | VK_RIGHT
+                | VK_UP
+                | VK_DOWN
+                | VK_HOME
+                | VK_END
+                | VK_PRIOR
+                | VK_NEXT
+                | VK_DELETE
+                | VK_LWIN
+        )
     }
 
     fn send_key(vk: u16, flags_extra: u32) {
@@ -155,13 +167,30 @@ mod platform {
         }
         let input = KeyboardInput {
             r#type: INPUT_KEYBOARD,
-            ki: KeybdInput { w_vk: vk, w_scan: scan, dw_flags: flags, time: 0, dw_extra_info: 0, _pad: [0; 8] },
+            ki: KeybdInput {
+                w_vk: vk,
+                w_scan: scan,
+                dw_flags: flags,
+                time: 0,
+                dw_extra_info: 0,
+                _pad: [0; 8],
+            },
         };
-        unsafe { SendInput(1, &input as *const _ as *const u8, mem::size_of::<KeyboardInput>() as i32); }
+        unsafe {
+            SendInput(
+                1,
+                &input as *const _ as *const u8,
+                mem::size_of::<KeyboardInput>() as i32,
+            );
+        }
     }
 
-    pub fn key_down(vk: u16) { send_key(vk, 0); }
-    pub fn key_up(vk: u16) { send_key(vk, KEYEVENTF_KEYUP); }
+    pub fn key_down(vk: u16) {
+        send_key(vk, 0);
+    }
+    pub fn key_up(vk: u16) {
+        send_key(vk, KEYEVENTF_KEYUP);
+    }
     pub fn key_click(vk: u16) {
         key_down(vk);
         std::thread::sleep(std::time::Duration::from_millis(20));
@@ -176,10 +205,19 @@ mod platform {
             mi: MouseInput {
                 dx: ((x as f64) * 65535.0 / sw) as i32,
                 dy: ((y as f64) * 65535.0 / sh) as i32,
-                mouse_data: 0, dw_flags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, time: 0, dw_extra_info: 0,
+                mouse_data: 0,
+                dw_flags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                time: 0,
+                dw_extra_info: 0,
             },
         };
-        unsafe { SendInput(1, &input as *const _ as *const u8, mem::size_of::<MouseInputStruct>() as i32); }
+        unsafe {
+            SendInput(
+                1,
+                &input as *const _ as *const u8,
+                mem::size_of::<MouseInputStruct>() as i32,
+            );
+        }
     }
 
     pub fn mouse_click(button: &str) {
@@ -190,34 +228,92 @@ mod platform {
         };
         let mut input = MouseInputStruct {
             r#type: INPUT_MOUSE,
-            mi: MouseInput { dx: 0, dy: 0, mouse_data: 0, dw_flags: down, time: 0, dw_extra_info: 0 },
+            mi: MouseInput {
+                dx: 0,
+                dy: 0,
+                mouse_data: 0,
+                dw_flags: down,
+                time: 0,
+                dw_extra_info: 0,
+            },
         };
-        unsafe { SendInput(1, &input as *const _ as *const u8, mem::size_of::<MouseInputStruct>() as i32); }
+        unsafe {
+            SendInput(
+                1,
+                &input as *const _ as *const u8,
+                mem::size_of::<MouseInputStruct>() as i32,
+            );
+        }
         std::thread::sleep(std::time::Duration::from_millis(20));
         input.mi.dw_flags = up;
-        unsafe { SendInput(1, &input as *const _ as *const u8, mem::size_of::<MouseInputStruct>() as i32); }
+        unsafe {
+            SendInput(
+                1,
+                &input as *const _ as *const u8,
+                mem::size_of::<MouseInputStruct>() as i32,
+            );
+        }
     }
 
     pub fn mouse_scroll(delta: i32) {
         let input = MouseInputStruct {
             r#type: INPUT_MOUSE,
-            mi: MouseInput { dx: 0, dy: 0, mouse_data: (delta * 120) as u32, dw_flags: MOUSEEVENTF_WHEEL, time: 0, dw_extra_info: 0 },
+            mi: MouseInput {
+                dx: 0,
+                dy: 0,
+                mouse_data: (delta * 120) as u32,
+                dw_flags: MOUSEEVENTF_WHEEL,
+                time: 0,
+                dw_extra_info: 0,
+            },
         };
-        unsafe { SendInput(1, &input as *const _ as *const u8, mem::size_of::<MouseInputStruct>() as i32); }
+        unsafe {
+            SendInput(
+                1,
+                &input as *const _ as *const u8,
+                mem::size_of::<MouseInputStruct>() as i32,
+            );
+        }
     }
 
     pub fn type_text(text: &str) {
         for ch in text.encode_utf16() {
             let down = KeyboardInput {
                 r#type: INPUT_KEYBOARD,
-                ki: KeybdInput { w_vk: 0, w_scan: ch, dw_flags: KEYEVENTF_UNICODE, time: 0, dw_extra_info: 0, _pad: [0; 8] },
+                ki: KeybdInput {
+                    w_vk: 0,
+                    w_scan: ch,
+                    dw_flags: KEYEVENTF_UNICODE,
+                    time: 0,
+                    dw_extra_info: 0,
+                    _pad: [0; 8],
+                },
             };
-            unsafe { SendInput(1, &down as *const _ as *const u8, mem::size_of::<KeyboardInput>() as i32); }
+            unsafe {
+                SendInput(
+                    1,
+                    &down as *const _ as *const u8,
+                    mem::size_of::<KeyboardInput>() as i32,
+                );
+            }
             let up = KeyboardInput {
                 r#type: INPUT_KEYBOARD,
-                ki: KeybdInput { w_vk: 0, w_scan: ch, dw_flags: KEYEVENTF_UNICODE | KEYEVENTF_KEYUP, time: 0, dw_extra_info: 0, _pad: [0; 8] },
+                ki: KeybdInput {
+                    w_vk: 0,
+                    w_scan: ch,
+                    dw_flags: KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+                    time: 0,
+                    dw_extra_info: 0,
+                    _pad: [0; 8],
+                },
             };
-            unsafe { SendInput(1, &up as *const _ as *const u8, mem::size_of::<KeyboardInput>() as i32); }
+            unsafe {
+                SendInput(
+                    1,
+                    &up as *const _ as *const u8,
+                    mem::size_of::<KeyboardInput>() as i32,
+                );
+            }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
     }
@@ -238,10 +334,18 @@ mod platform {
             "end" => Some(VK_END),
             "pageup" | "pgup" => Some(VK_PRIOR),
             "pagedown" | "pgdn" => Some(VK_NEXT),
-            "f1" => Some(VK_F1), "f2" => Some(VK_F1+1), "f3" => Some(VK_F1+2),
-            "f4" => Some(VK_F1+3), "f5" => Some(VK_F1+4), "f6" => Some(VK_F1+5),
-            "f7" => Some(VK_F1+6), "f8" => Some(VK_F1+7), "f9" => Some(VK_F1+8),
-            "f10" => Some(VK_F1+9), "f11" => Some(VK_F1+10), "f12" => Some(VK_F12),
+            "f1" => Some(VK_F1),
+            "f2" => Some(VK_F1 + 1),
+            "f3" => Some(VK_F1 + 2),
+            "f4" => Some(VK_F1 + 3),
+            "f5" => Some(VK_F1 + 4),
+            "f6" => Some(VK_F1 + 5),
+            "f7" => Some(VK_F1 + 6),
+            "f8" => Some(VK_F1 + 7),
+            "f9" => Some(VK_F1 + 8),
+            "f10" => Some(VK_F1 + 9),
+            "f11" => Some(VK_F1 + 10),
+            "f12" => Some(VK_F12),
             "ctrl" | "control" => Some(VK_CONTROL),
             "alt" => Some(VK_MENU),
             "shift" => Some(VK_SHIFT),
@@ -252,11 +356,17 @@ mod platform {
                     'a'..='z' => Some(0x41 + (c as u16 - 'a' as u16)),
                     'A'..='Z' => Some(0x41 + (c as u16 - 'A' as u16)),
                     '0'..='9' => Some(0x30 + (c as u16 - '0' as u16)),
-                    '-' => Some(VK_OEM_MINUS), '=' => Some(VK_OEM_PLUS),
-                    '[' => Some(VK_OEM_4), ']' => Some(VK_OEM_6), '\\' => Some(VK_OEM_5),
-                    ';' => Some(VK_OEM_1), '\'' => Some(VK_OEM_7),
-                    ',' => Some(VK_OEM_COMMA), '.' => Some(VK_OEM_PERIOD),
-                    '/' => Some(VK_OEM_2), '`' => Some(VK_OEM_3),
+                    '-' => Some(VK_OEM_MINUS),
+                    '=' => Some(VK_OEM_PLUS),
+                    '[' => Some(VK_OEM_4),
+                    ']' => Some(VK_OEM_6),
+                    '\\' => Some(VK_OEM_5),
+                    ';' => Some(VK_OEM_1),
+                    '\'' => Some(VK_OEM_7),
+                    ',' => Some(VK_OEM_COMMA),
+                    '.' => Some(VK_OEM_PERIOD),
+                    '/' => Some(VK_OEM_2),
+                    '`' => Some(VK_OEM_3),
                     _ => None,
                 }
             }
@@ -340,7 +450,11 @@ mod platform {
     }
 
     pub fn mouse_scroll(delta: i32) {
-        let (btn, count) = if delta > 0 { ("4", delta) } else { ("5", -delta) };
+        let (btn, count) = if delta > 0 {
+            ("4", delta)
+        } else {
+            ("5", -delta)
+        };
         for _ in 0..count {
             xdotool(&["click", btn]);
         }
@@ -359,14 +473,26 @@ mod platform {
             "backspace" | "bs" => Some(0x08),
             "delete" | "del" => Some(0x2E),
             "space" => Some(0x20),
-            "up" => Some(0x26), "down" => Some(0x28),
-            "left" => Some(0x25), "right" => Some(0x27),
-            "home" => Some(0x24), "end" => Some(0x23),
-            "pageup" | "pgup" => Some(0x21), "pagedown" | "pgdn" => Some(0x22),
-            "f1" => Some(0x70), "f2" => Some(0x71), "f3" => Some(0x72),
-            "f4" => Some(0x73), "f5" => Some(0x74), "f6" => Some(0x75),
-            "f7" => Some(0x76), "f8" => Some(0x77), "f9" => Some(0x78),
-            "f10" => Some(0x79), "f11" => Some(0x7A), "f12" => Some(0x7B),
+            "up" => Some(0x26),
+            "down" => Some(0x28),
+            "left" => Some(0x25),
+            "right" => Some(0x27),
+            "home" => Some(0x24),
+            "end" => Some(0x23),
+            "pageup" | "pgup" => Some(0x21),
+            "pagedown" | "pgdn" => Some(0x22),
+            "f1" => Some(0x70),
+            "f2" => Some(0x71),
+            "f3" => Some(0x72),
+            "f4" => Some(0x73),
+            "f5" => Some(0x74),
+            "f6" => Some(0x75),
+            "f7" => Some(0x76),
+            "f8" => Some(0x77),
+            "f9" => Some(0x78),
+            "f10" => Some(0x79),
+            "f11" => Some(0x7A),
+            "f12" => Some(0x7B),
             "ctrl" | "control" => Some(0x11),
             "alt" => Some(0x12),
             "shift" => Some(0x10),
@@ -377,11 +503,17 @@ mod platform {
                     'a'..='z' => Some(0x41 + (c as u16 - 'a' as u16)),
                     'A'..='Z' => Some(0x41 + (c as u16 - 'A' as u16)),
                     '0'..='9' => Some(0x30 + (c as u16 - '0' as u16)),
-                    '-' => Some(0xBD), '=' => Some(0xBB),
-                    '[' => Some(0xDB), ']' => Some(0xDD), '\\' => Some(0xDC),
-                    ';' => Some(0xBA), '\'' => Some(0xDE),
-                    ',' => Some(0xBC), '.' => Some(0xBE),
-                    '/' => Some(0xBF), '`' => Some(0xC0),
+                    '-' => Some(0xBD),
+                    '=' => Some(0xBB),
+                    '[' => Some(0xDB),
+                    ']' => Some(0xDD),
+                    '\\' => Some(0xDC),
+                    ';' => Some(0xBA),
+                    '\'' => Some(0xDE),
+                    ',' => Some(0xBC),
+                    '.' => Some(0xBE),
+                    '/' => Some(0xBF),
+                    '`' => Some(0xC0),
                     _ => None,
                 }
             }
@@ -448,7 +580,9 @@ mod platform {
 
     pub fn mouse_move(x: i32, y: i32) {
         // cliclick が利用可能な場合に使用
-        let _ = Command::new("cliclick").args(["m:", &format!("{},{}", x, y)]).output();
+        let _ = Command::new("cliclick")
+            .args(["m:", &format!("{},{}", x, y)])
+            .output();
     }
 
     pub fn mouse_click(button: &str) {
@@ -480,14 +614,26 @@ mod platform {
             "backspace" | "bs" => Some(0x08),
             "delete" | "del" => Some(0x2E),
             "space" => Some(0x20),
-            "up" => Some(0x26), "down" => Some(0x28),
-            "left" => Some(0x25), "right" => Some(0x27),
-            "home" => Some(0x24), "end" => Some(0x23),
-            "pageup" | "pgup" => Some(0x21), "pagedown" | "pgdn" => Some(0x22),
-            "f1" => Some(0x70), "f2" => Some(0x71), "f3" => Some(0x72),
-            "f4" => Some(0x73), "f5" => Some(0x74), "f6" => Some(0x75),
-            "f7" => Some(0x76), "f8" => Some(0x77), "f9" => Some(0x78),
-            "f10" => Some(0x79), "f11" => Some(0x7A), "f12" => Some(0x7B),
+            "up" => Some(0x26),
+            "down" => Some(0x28),
+            "left" => Some(0x25),
+            "right" => Some(0x27),
+            "home" => Some(0x24),
+            "end" => Some(0x23),
+            "pageup" | "pgup" => Some(0x21),
+            "pagedown" | "pgdn" => Some(0x22),
+            "f1" => Some(0x70),
+            "f2" => Some(0x71),
+            "f3" => Some(0x72),
+            "f4" => Some(0x73),
+            "f5" => Some(0x74),
+            "f6" => Some(0x75),
+            "f7" => Some(0x76),
+            "f8" => Some(0x77),
+            "f9" => Some(0x78),
+            "f10" => Some(0x79),
+            "f11" => Some(0x7A),
+            "f12" => Some(0x7B),
             "ctrl" | "control" => Some(0x11),
             "alt" => Some(0x12),
             "shift" => Some(0x10),
@@ -498,11 +644,17 @@ mod platform {
                     'a'..='z' => Some(0x41 + (c as u16 - 'a' as u16)),
                     'A'..='Z' => Some(0x41 + (c as u16 - 'A' as u16)),
                     '0'..='9' => Some(0x30 + (c as u16 - '0' as u16)),
-                    '-' => Some(0xBD), '=' => Some(0xBB),
-                    '[' => Some(0xDB), ']' => Some(0xDD), '\\' => Some(0xDC),
-                    ';' => Some(0xBA), '\'' => Some(0xDE),
-                    ',' => Some(0xBC), '.' => Some(0xBE),
-                    '/' => Some(0xBF), '`' => Some(0xC0),
+                    '-' => Some(0xBD),
+                    '=' => Some(0xBB),
+                    '[' => Some(0xDB),
+                    ']' => Some(0xDD),
+                    '\\' => Some(0xDC),
+                    ';' => Some(0xBA),
+                    '\'' => Some(0xDE),
+                    ',' => Some(0xBC),
+                    '.' => Some(0xBE),
+                    '/' => Some(0xBF),
+                    '`' => Some(0xC0),
                     _ => None,
                 }
             }

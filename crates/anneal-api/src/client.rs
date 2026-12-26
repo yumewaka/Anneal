@@ -99,11 +99,7 @@ impl ApiTestClient {
     }
 
     /// デフォルトヘッダーを追加
-    pub fn with_default_header(
-        mut self,
-        key: impl Into<String>,
-        value: impl Into<String>,
-    ) -> Self {
+    pub fn with_default_header(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.default_headers.insert(key.into(), value.into());
         self
     }

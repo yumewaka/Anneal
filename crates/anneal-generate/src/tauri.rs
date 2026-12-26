@@ -127,17 +127,11 @@ fn detect_tauri_commands(project_dir: &Path) -> Vec<String> {
 
 fn find_tauri_executable(project_dir: &Path, app_name: &str) -> Option<PathBuf> {
     let candidates = [
-        project_dir.join(format!(
-            "src-tauri/target/release/{}.exe",
-            app_name
-        )),
+        project_dir.join(format!("src-tauri/target/release/{}.exe", app_name)),
         project_dir.join(format!("src-tauri/target/release/{}", app_name)),
         project_dir.join(format!("target/release/{}.exe", app_name)),
         project_dir.join(format!("target/release/{}", app_name)),
-        project_dir.join(format!(
-            "src-tauri/target/debug/{}.exe",
-            app_name
-        )),
+        project_dir.join(format!("src-tauri/target/debug/{}.exe", app_name)),
         project_dir.join(format!("src-tauri/target/debug/{}", app_name)),
     ];
 

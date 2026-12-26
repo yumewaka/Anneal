@@ -86,7 +86,10 @@ pub fn record(opts: RecorderOptions) -> Result<()> {
     translator.finalize();
 
     println!();
-    println!("[録画停止] {} アクションを記録しました", translator.actions.len());
+    println!(
+        "[録画停止] {} アクションを記録しました",
+        translator.actions.len()
+    );
     println!("録画時間: {:.1}秒", translator.elapsed().as_secs_f64());
 
     // 4. アプリ終了
@@ -129,7 +132,10 @@ fn launch_app(executable: &Path, args: &[String]) -> Result<Child> {
         .with_context(|| format!("アプリの起動に失敗: {}", resolved.display()))
 }
 
-fn write_test_definition(opts: &RecorderOptions, actions: &[anneal_core::config::NativeAction]) -> Result<()> {
+fn write_test_definition(
+    opts: &RecorderOptions,
+    actions: &[anneal_core::config::NativeAction],
+) -> Result<()> {
     let settings = GlobalSettings {
         report_formats: vec!["json".to_string(), "html".to_string()],
         ..Default::default()
@@ -162,12 +168,11 @@ fn write_test_definition(opts: &RecorderOptions, actions: &[anneal_core::config:
 
     // 拡張子で形式を判別
     let yaml_str = match opts.output.extension().and_then(|e| e.to_str()) {
-        Some("toml") => toml::to_string_pretty(&test_def)
-            .context("TOML シリアライズに失敗")?,
-        Some("json") => serde_json::to_string_pretty(&test_def)
-            .context("JSON シリアライズに失敗")?,
-        _ => serde_yaml::to_string(&test_def)
-            .context("YAML シリアライズに失敗")?,
+        Some("toml") => toml::to_string_pretty(&test_def).context("TOML シリアライズに失敗")?,
+        Some("json") => {
+            serde_json::to_string_pretty(&test_def).context("JSON シリアライズに失敗")?
+        }
+        _ => serde_yaml::to_string(&test_def).context("YAML シリアライズに失敗")?,
     };
 
     if let Some(parent) = opts.output.parent() {

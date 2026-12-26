@@ -135,9 +135,7 @@ fn generate_junit_xml(suite: &TestSuite) -> String {
             }
             TestOutcome::Error => {
                 let msg = xml_escape(result.message.as_deref().unwrap_or("Test error"));
-                test_cases.push_str(&format!(
-                    "      <error message=\"{msg}\">{msg}</error>\n"
-                ));
+                test_cases.push_str(&format!("      <error message=\"{msg}\">{msg}</error>\n"));
             }
             TestOutcome::Skipped => {
                 test_cases.push_str("      <skipped/>\n");

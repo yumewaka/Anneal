@@ -108,10 +108,7 @@ impl ApiTestChain {
     }
 
     /// 単一のAPIテストを実行（変数展開 + 値抽出対応）
-    pub async fn run_single(
-        &mut self,
-        test_def: &ApiTestDef,
-    ) -> anneal_core::Result<TestResult> {
+    pub async fn run_single(&mut self, test_def: &ApiTestDef) -> anneal_core::Result<TestResult> {
         let start = Instant::now();
         let started_at = chrono::Utc::now();
 
@@ -196,7 +193,12 @@ impl ApiTestChain {
         let response_headers: HashMap<String, String> = response
             .headers()
             .iter()
-            .map(|(k, v)| (k.as_str().to_lowercase(), v.to_str().unwrap_or("").to_string()))
+            .map(|(k, v)| {
+                (
+                    k.as_str().to_lowercase(),
+                    v.to_str().unwrap_or("").to_string(),
+                )
+            })
             .collect();
 
         let body_bytes = response
@@ -207,8 +209,7 @@ impl ApiTestChain {
         let body_json: Option<serde_json::Value> = serde_json::from_slice(&body_bytes).ok();
 
         // 検証
-        if let Err(e) =
-            validate_response(status, &response_headers, &body_json, &test_def.expected)
+        if let Err(e) = validate_response(status, &response_headers, &body_json, &test_def.expected)
         {
             return Ok(TestResult {
                 test_case: make_test_case(test_def),

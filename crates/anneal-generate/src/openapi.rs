@@ -29,10 +29,7 @@ pub fn parse_openapi(path: &Path) -> Result<Vec<OpenApiEndpoint>> {
     let content = std::fs::read_to_string(path)?;
 
     // JSON or YAML を判定してパース
-    let spec: serde_json::Value = if path
-        .extension()
-        .is_some_and(|e| e == "json")
-    {
+    let spec: serde_json::Value = if path.extension().is_some_and(|e| e == "json") {
         serde_json::from_str(&content)?
     } else {
         serde_yaml::from_str(&content)?
@@ -50,9 +47,7 @@ fn extract_endpoints(spec: &serde_json::Value) -> Result<Vec<OpenApiEndpoint>> {
         .unwrap_or(&serde_json::Map::new())
         .clone();
 
-    let http_methods = [
-        "get", "post", "put", "delete", "patch", "head", "options",
-    ];
+    let http_methods = ["get", "post", "put", "delete", "patch", "head", "options"];
 
     for (path, path_item) in &paths {
         let path_item = match path_item.as_object() {
@@ -136,11 +131,7 @@ fn extract_parameters(params: Option<&serde_json::Value>) -> Vec<OpenApiParam> {
                 .unwrap_or(false);
             let example = param
                 .get("example")
-                .or_else(|| {
-                    param
-                        .get("schema")
-                        .and_then(|s| s.get("example"))
-                })
+                .or_else(|| param.get("schema").and_then(|s| s.get("example")))
                 .map(|e| match e {
                     serde_json::Value::String(s) => s.clone(),
                     other => other.to_string(),
@@ -175,11 +166,7 @@ fn extract_request_body(
         if ct.contains("json") {
             let example = media
                 .get("example")
-                .or_else(|| {
-                    media
-                        .get("schema")
-                        .and_then(|s| s.get("example"))
-                })
+                .or_else(|| media.get("schema").and_then(|s| s.get("example")))
                 .cloned();
             return (Some(ct.clone()), example);
         }

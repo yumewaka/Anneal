@@ -1,5 +1,5 @@
-use anyhow::Result;
 use anneal_core::config::*;
+use anyhow::Result;
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -10,8 +10,7 @@ static PATH_PARAM_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r":(\w+)|<(\w+)>|\{(\w+)\}").unwrap());
 
 /// OpenAPI パスパラメーター用
-static OPENAPI_PARAM_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\{(\w+)\}").unwrap());
+static OPENAPI_PARAM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{(\w+)\}").unwrap());
 
 use crate::html_scanner;
 use crate::markdown;
@@ -317,13 +316,7 @@ impl TestGenerator {
                 .parameters
                 .iter()
                 .filter(|p| p.location == "query")
-                .map(|p| {
-                    format!(
-                        "{}={}",
-                        p.name,
-                        p.example.as_deref().unwrap_or("test")
-                    )
-                })
+                .map(|p| format!("{}={}", p.name, p.example.as_deref().unwrap_or("test")))
                 .collect();
             let full_path = if query_params.is_empty() {
                 path
@@ -375,7 +368,11 @@ impl TestGenerator {
                 executable: exe.clone(),
                 args: vec![],
                 launch_wait_secs: 5,
-                tags: vec!["native".to_string(), "smoke".to_string(), "auto-generated".to_string()],
+                tags: vec![
+                    "native".to_string(),
+                    "smoke".to_string(),
+                    "auto-generated".to_string(),
+                ],
                 retry: None,
                 actions: vec![
                     NativeAction::Wait { secs: 3 },
@@ -395,7 +392,11 @@ impl TestGenerator {
                 url: url.clone(),
                 headless: true,
                 wait_secs: 3,
-                tags: vec!["web".to_string(), "tauri".to_string(), "auto-generated".to_string()],
+                tags: vec![
+                    "web".to_string(),
+                    "tauri".to_string(),
+                    "auto-generated".to_string(),
+                ],
                 retry: None,
                 actions: vec![WebAction::Screenshot {
                     label: "frontend".to_string(),
@@ -464,7 +465,11 @@ impl TestGenerator {
                 url,
                 headless: true,
                 wait_secs: 2,
-                tags: vec!["web".to_string(), "form".to_string(), "auto-generated".to_string()],
+                tags: vec![
+                    "web".to_string(),
+                    "form".to_string(),
+                    "auto-generated".to_string(),
+                ],
                 retry: None,
                 actions,
                 assertions: vec![],
@@ -492,7 +497,11 @@ impl TestGenerator {
                 url,
                 headless: true,
                 wait_secs: 2,
-                tags: vec!["web".to_string(), "navigation".to_string(), "auto-generated".to_string()],
+                tags: vec![
+                    "web".to_string(),
+                    "navigation".to_string(),
+                    "auto-generated".to_string(),
+                ],
                 retry: None,
                 actions: vec![WebAction::Screenshot {
                     label: "page".to_string(),
@@ -580,12 +589,8 @@ impl TestGenerator {
     /// 生成したTestDefinitionを文字列に出力
     pub fn render(def: &TestDefinition, format: ConfigFormat) -> Result<String> {
         match format {
-            ConfigFormat::Yaml => {
-                serde_yaml::to_string(def).map_err(|e| anyhow::anyhow!("{}", e))
-            }
-            ConfigFormat::Toml => {
-                toml::to_string_pretty(def).map_err(|e| anyhow::anyhow!("{}", e))
-            }
+            ConfigFormat::Yaml => serde_yaml::to_string(def).map_err(|e| anyhow::anyhow!("{}", e)),
+            ConfigFormat::Toml => toml::to_string_pretty(def).map_err(|e| anyhow::anyhow!("{}", e)),
             ConfigFormat::Json => {
                 serde_json::to_string_pretty(def).map_err(|e| anyhow::anyhow!("{}", e))
             }
