@@ -2,6 +2,7 @@ use anneal_core::config::{WebAction, WebAssertion, WebTestDef};
 use anneal_core::types::{TestCase, TestContext, TestOutcome, TestResult};
 use anneal_core::Screenshot;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::error::CdpError;
 use chromiumoxide::page::Page;
 use futures::StreamExt;
 use std::collections::HashMap;
@@ -32,10 +33,19 @@ impl WebTestClient {
             .await
             .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
 
+        // ブラウザからの通知を受け取り続ける。読めない通知（chromiumoxide の定義に無い、
+        // 新しい Chrome の通知など）で抜けると、以後のページ操作がすべて失敗するので、飛ばして続ける。
+        // 通信路の異常（ブラウザの終了・切断）は回復しないので抜ける。抜けずにいると、
+        // 以後のページ操作が応答を待ったまま止まり、テストが終わらなくなる。
         let handle = tokio::spawn(async move {
             while let Some(event) = handler.next().await {
-                if event.is_err() {
-                    break;
+                match event {
+                    Ok(()) => {}
+                    Err(e @ (CdpError::Ws(_) | CdpError::Io(_))) => {
+                        tracing::debug!("browser connection closed: {e}");
+                        break;
+                    }
+                    Err(e) => tracing::debug!("browser event skipped: {e}"),
                 }
             }
         });
