@@ -136,13 +136,22 @@ impl NativeTestClient {
 
         // 初期スクリーンショット + ベースライン比較
         if ctx.capture_screenshots {
-            if let Ok(ss) = self.capture_window(&format!("{}_initial", test_def.name)) {
-                if let Some(bm) = baseline {
-                    if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &format!("{}_initial", test_def.name)) {
-                        return Ok(make_native_result(test_def, TestOutcome::Failed, Some(e.to_string()), start.elapsed(), screenshots, started_at));
+            let label = format!("{}_initial", test_def.name);
+            match self.capture_window(&label) {
+                Ok(ss) => {
+                    if let Some(bm) = baseline {
+                        if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &label) {
+                            return Ok(make_native_result(test_def, TestOutcome::Failed, Some(e.to_string()), start.elapsed(), screenshots, started_at));
+                        }
                     }
+                    anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
                 }
-                anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
+                // ベースライン比較の指定があるのに撮れなければ比較できないので、失敗とする
+                Err(e) if baseline.is_some() => {
+                    let msg = format!("Initial screenshot failed: {}", e);
+                    return Ok(make_native_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                }
+                Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
         }
 
@@ -475,10 +484,14 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
 
         let mut screenshots = Vec::new();
         if ctx.capture_screenshots {
-            if let Ok(ss) = self.capture_window(&format!("{}_before", name)) {
-                if let Ok(path) = ss.save(&ctx.output_dir.join("screenshots")) {
-                    screenshots.push(path);
-                }
+            let label = format!("{}_before", name);
+            match self.capture_window(&label) {
+                Ok(ss) => anneal_core::screenshot::save_screenshot(
+                    &ss,
+                    &ctx.output_dir.join("screenshots"),
+                    &mut screenshots,
+                ),
+                Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
         }
 

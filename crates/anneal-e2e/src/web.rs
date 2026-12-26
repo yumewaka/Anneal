@@ -110,17 +110,23 @@ impl WebTestClient {
 
         // 初期スクリーンショット + ベースライン比較
         if ctx.capture_screenshots {
-            if let Ok(ss) = self
-                .take_screenshot(&page, &format!("{}_initial", test_def.name))
-                .await
-            {
-                if let Some(bm) = baseline {
-                    if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &format!("{}_initial", test_def.name)) {
-                        let msg: String = e.to_string();
-                        return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+            let label = format!("{}_initial", test_def.name);
+            match self.take_screenshot(&page, &label).await {
+                Ok(ss) => {
+                    if let Some(bm) = baseline {
+                        if let Err(e) = anneal_core::screenshot::check_baseline(bm, &ss, &label) {
+                            let msg: String = e.to_string();
+                            return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                        }
                     }
+                    anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
                 }
-                anneal_core::screenshot::save_screenshot(&ss, &ss_dir, &mut screenshots);
+                // ベースライン比較の指定があるのに撮れなければ比較できないので、失敗とする
+                Err(e) if baseline.is_some() => {
+                    let msg = format!("Initial screenshot failed: {}", e);
+                    return Ok(make_result(test_def, TestOutcome::Failed, Some(msg), start.elapsed(), screenshots, started_at));
+                }
+                Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
         }
 
@@ -210,12 +216,11 @@ impl WebTestClient {
                 WebAction::Screenshot { label } => {
                     if ctx.capture_screenshots {
                         let full_label = format!("{}_{}", test_name, label);
-                        if let Ok(ss) = self.take_screenshot(page, &full_label).await {
-                            if let Some(bm) = baseline {
-                                anneal_core::screenshot::check_baseline(bm, &ss, &full_label)?;
-                            }
-                            anneal_core::screenshot::save_screenshot(&ss, &ss_dir, screenshots);
+                        let ss = self.take_screenshot(page, &full_label).await?;
+                        if let Some(bm) = baseline {
+                            anneal_core::screenshot::check_baseline(bm, &ss, &full_label)?;
                         }
+                        anneal_core::screenshot::save_screenshot(&ss, &ss_dir, screenshots);
                     }
                 }
                 WebAction::Execute { script } => {
@@ -323,13 +328,14 @@ impl WebTestClient {
 
         let mut screenshots = Vec::new();
         if ctx.capture_screenshots {
-            if let Ok(ss) = self
-                .take_screenshot(&page, &format!("{}_before", name))
-                .await
-            {
-                if let Ok(path) = ss.save(&ctx.output_dir.join("screenshots")) {
-                    screenshots.push(path);
-                }
+            let label = format!("{}_before", name);
+            match self.take_screenshot(&page, &label).await {
+                Ok(ss) => anneal_core::screenshot::save_screenshot(
+                    &ss,
+                    &ctx.output_dir.join("screenshots"),
+                    &mut screenshots,
+                ),
+                Err(e) => tracing::warn!("Failed to take screenshot '{}': {}", label, e),
             }
         }
 
