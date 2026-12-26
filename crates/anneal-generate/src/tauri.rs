@@ -101,21 +101,20 @@ fn detect_tauri_commands(project_dir: &Path) -> Vec<String> {
         .to_string();
     let alt_pattern = project_dir.join("src/**/*.rs").display().to_string();
 
+    let fn_re = regex::Regex::new(r"(?:pub\s+)?(?:async\s+)?fn\s+(\w+)")
+        .expect("固定パターンなので必ずコンパイルできる");
+
     for pat in [&pattern, &alt_pattern] {
         if let Ok(entries) = glob::glob(pat) {
             for entry in entries.flatten() {
                 if let Ok(source) = std::fs::read_to_string(&entry) {
                     let lines: Vec<&str> = source.lines().collect();
                     for (i, line) in lines.iter().enumerate() {
-                        if line.contains("#[tauri::command]") || line.contains("#[command]") {
-                            if i + 1 < lines.len() {
-                                let fn_re =
-                                    regex::Regex::new(r"(?:pub\s+)?(?:async\s+)?fn\s+(\w+)")
-                                        .unwrap();
-                                if let Some(caps) = fn_re.captures(lines[i + 1]) {
-                                    commands.push(caps[1].to_string());
-                                }
-                            }
+                        if !(line.contains("#[tauri::command]") || line.contains("#[command]")) {
+                            continue;
+                        }
+                        if let Some(caps) = lines.get(i + 1).and_then(|next| fn_re.captures(next)) {
+                            commands.push(caps[1].to_string());
                         }
                     }
                 }
@@ -154,5 +153,35 @@ mod tests {
         // このテストは実際のファイルがないためスキップ相当
         let commands = detect_tauri_commands(Path::new("/nonexistent"));
         assert!(commands.is_empty());
+    }
+
+    #[test]
+    fn parse_tauri_config_detects_commands_from_source() {
+        let dir = tempfile::tempdir().unwrap();
+        let src_dir = dir.path().join("src-tauri/src");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        std::fs::write(
+            dir.path().join("src-tauri/tauri.conf.json"),
+            r#"{ "productName": "sample" }"#,
+        )
+        .unwrap();
+        // 属性の次の行の関数名を拾う。pub / async 付き、#[command] 表記、
+        // 属性の付かない関数、ファイル末尾の属性（次の行が無い）を含める
+        std::fs::write(
+            src_dir.join("main.rs"),
+            "#[tauri::command]\n\
+             fn greet() {}\n\
+             fn not_a_command() {}\n\
+             #[tauri::command]\n\
+             pub async fn save_file() {}\n\
+             #[command]\n\
+             pub fn load_file() {}\n\
+             #[tauri::command]",
+        )
+        .unwrap();
+
+        let info = parse_tauri_config(dir.path()).unwrap();
+
+        assert_eq!(info.commands, ["greet", "save_file", "load_file"]);
     }
 }

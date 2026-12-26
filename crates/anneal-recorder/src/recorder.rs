@@ -130,8 +130,10 @@ fn launch_app(executable: &Path, args: &[String]) -> Result<Child> {
 }
 
 fn write_test_definition(opts: &RecorderOptions, actions: &[anneal_core::config::NativeAction]) -> Result<()> {
-    let mut settings = GlobalSettings::default();
-    settings.report_formats = vec!["json".to_string(), "html".to_string()];
+    let settings = GlobalSettings {
+        report_formats: vec!["json".to_string(), "html".to_string()],
+        ..Default::default()
+    };
 
     let test_def = TestDefinition {
         name: opts.test_name.clone(),

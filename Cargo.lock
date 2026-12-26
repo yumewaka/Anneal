@@ -132,6 +132,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "syn",
+ "tempfile",
  "toml 0.8.23",
  "tracing",
 ]

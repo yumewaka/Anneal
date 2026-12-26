@@ -10,6 +10,12 @@ pub struct StaticAnalyzer {
     target_paths: Vec<PathBuf>,
 }
 
+impl Default for StaticAnalyzer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl StaticAnalyzer {
     pub fn new() -> Self {
         Self {
@@ -28,7 +34,7 @@ impl StaticAnalyzer {
         let paths: Vec<PathBuf> = glob::glob(pattern)
             .map_err(|e| anneal_core::AppTestError::Config(e.to_string()))?
             .filter_map(|entry| entry.ok())
-            .filter(|p| p.extension().map_or(false, |ext| ext == "rs"))
+            .filter(|p| p.extension().is_some_and(|ext| ext == "rs"))
             .collect();
 
         tracing::info!("Found {} Rust files matching '{}'", paths.len(), pattern);

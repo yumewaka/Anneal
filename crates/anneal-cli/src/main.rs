@@ -7,12 +7,15 @@ use anneal_core::template::TemplateContext;
 use anneal_core::types::{TestCase, TestContext, TestOutcome, TestResult};
 use clap::{Parser, Subcommand};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+/// 出力ディレクトリの既定値
+const DEFAULT_OUTPUT_DIR: &str = "./test-output";
 
 #[derive(Parser)]
 #[command(name = "anneal", version, about = "Application Testing Framework")]
 struct Cli {
-    #[arg(short, long, default_value = "./test-output")]
+    #[arg(short, long, default_value = DEFAULT_OUTPUT_DIR)]
     output: PathBuf,
 
     #[arg(short, long, default_value = "info")]
@@ -251,7 +254,7 @@ async fn main() -> Result<()> {
             if let Some(tags_str) = tags {
                 def.settings.tag_filter = Some(tags_str);
             }
-            if cli.output != PathBuf::from("./test-output") {
+            if cli.output != Path::new(DEFAULT_OUTPUT_DIR) {
                 def.settings.output_dir = cli.output.clone();
             }
 
@@ -363,11 +366,11 @@ async fn main() -> Result<()> {
         }
 
         Commands::RunAll { config } => {
-            let config_path = config.or_else(|| find_default_config());
+            let config_path = config.or_else(find_default_config);
             if let Some(path) = config_path {
                 tracing::info!("Loading config: {}", path.display());
                 let mut def = TestDefinition::load(&path)?;
-                if cli.output != PathBuf::from("./test-output") {
+                if cli.output != Path::new(DEFAULT_OUTPUT_DIR) {
                     def.settings.output_dir = cli.output.clone();
                 }
                 let results = run_from_definition(&def).await?;
@@ -1029,11 +1032,11 @@ fn print_dry_run(def: &TestDefinition) {
 // ===== Watch モード =====
 
 async fn run_watch_mode(
-    file: &PathBuf,
-    watch_dir: &PathBuf,
+    file: &Path,
+    watch_dir: &Path,
     tags: Option<String>,
     profile: Option<String>,
-    output: &PathBuf,
+    output: &Path,
 ) -> Result<()> {
     use notify::RecursiveMode;
     use notify_debouncer_mini::new_debouncer;
@@ -1085,10 +1088,10 @@ async fn run_watch_mode(
 }
 
 async fn run_once(
-    file: &PathBuf,
+    file: &Path,
     tags: &Option<String>,
     profile: &Option<String>,
-    output: &PathBuf,
+    output: &Path,
 ) -> Result<()> {
     let mut def = TestDefinition::load(file)?;
     if let Some(ref p) = profile {
@@ -1097,8 +1100,8 @@ async fn run_once(
     if let Some(ref t) = tags {
         def.settings.tag_filter = Some(t.clone());
     }
-    if *output != PathBuf::from("./test-output") {
-        def.settings.output_dir = output.clone();
+    if output != Path::new(DEFAULT_OUTPUT_DIR) {
+        def.settings.output_dir = output.to_path_buf();
     }
 
     let results = run_from_definition(&def).await?;

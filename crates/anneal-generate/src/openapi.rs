@@ -31,7 +31,7 @@ pub fn parse_openapi(path: &Path) -> Result<Vec<OpenApiEndpoint>> {
     // JSON or YAML を判定してパース
     let spec: serde_json::Value = if path
         .extension()
-        .map_or(false, |e| e == "json")
+        .is_some_and(|e| e == "json")
     {
         serde_json::from_str(&content)?
     } else {
