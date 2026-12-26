@@ -1,0 +1,50 @@
+# Anneal の CI（GitLab CI）
+#
+# Linux: Shell executor の Runner（タグ linux）で実行する。Runner のマシンには以下を導入しておくこと。
+#   - Rust ツールチェーン（rustup。rustfmt / clippy を含む）を gitlab-runner ユーザーで使えるように
+#   - 開発パッケージ（Ubuntu / Debian の場合）:
+#       pkg-config libssl-dev libx11-dev libxi-dev libxtst-dev libxcb1-dev
+#       libxcb-randr0-dev libxcb-res0-dev libpipewire-0.3-dev libclang-dev
+# Windows: Runner（タグ windows、Shell executor / PowerShell、Rust 導入済み）を用意したら、
+#   プロジェクトの CI/CD 変数 WINDOWS_CI に "true" を設定すると実行される。
+
+workflow:
+  rules:
+    # MR があるブランチは MR のパイプラインだけを実行し、二重実行を避ける
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+variables:
+  CARGO_TERM_COLOR: always
+  # Shell executor では target/ をパイプライン間で残し、毎回の全ビルドを避ける
+  GIT_CLEAN_FLAGS: -ffdx -e target/
+
+stages:
+  - check
+
+check:linux:
+  stage: check
+  tags: [linux]
+  script:
+    - cargo fmt --all --check
+    - cargo clippy --workspace --all-targets --locked -- -D warnings
+    - cargo test --workspace --locked
+
+# 依存クレートの脆弱性・ライセンス・取得元の検査（deny.toml）
+deny:
+  stage: check
+  tags: [linux]
+  script:
+    - command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
+    - cargo deny check
+
+check:windows:
+  stage: check
+  tags: [windows]
+  rules:
+    - if: $WINDOWS_CI == "true"
+  script:
+    - cargo clippy --workspace --all-targets --locked -- -D warnings
+    - cargo test --workspace --locked
