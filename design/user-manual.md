@@ -852,19 +852,19 @@ Anneal は以下のいずれかのライセンスを選択して利用できま�
 
 Anneal が利用している依存クレートのライセンス表記は、リポジトリ直下の `THIRD-PARTY-LICENSES.html` にまとめています。`anneal` 実行ファイルを他者へ配布する場合は、このファイルを同梱してください。
 
-依存クレートを追加・更新した場合は、以下の手順でライセンスの確認と表記の再生成を行ってください。
+依存クレートを追加・更新した場合は、以下の手順で依存の検査と表記の再生成を行ってください。
 
 ```
 cargo install --locked cargo-deny
 cargo install --locked cargo-about --features cli
 
-cargo deny check licenses
+cargo deny check
 cargo about generate about.hbs -o THIRD-PARTY-LICENSES.html
 ```
 
 | コマンド | 内容 |
 |---------|------|
-| `cargo deny check licenses` | `deny.toml` の許可リストにないライセンスの混入を検出 |
+| `cargo deny check` | `deny.toml` に従い、依存クレートの既知の脆弱性・許可リストにないライセンス・crates.io 以外からの取得を検出 |
 | `cargo about generate` | `about.toml` の設定に従い第三者ライセンス表記を生成 |
 
 ## 16.3 外部ツール

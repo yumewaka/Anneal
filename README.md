@@ -165,13 +165,13 @@ Copyright (c) 2026 yumewaka
 
 依存クレートのライセンス表記は [THIRD-PARTY-LICENSES.html](THIRD-PARTY-LICENSES.html) にまとめています。実行ファイルを配布する際はこのファイルを同梱してください。
 
-依存クレートを追加・更新した場合は、ライセンスの確認と表記の再生成を行います。
+依存クレートを追加・更新した場合は、依存の検査と表記の再生成を行います（`cargo deny check` は CI でも実行しています）。
 
 ```bash
 cargo install --locked cargo-deny
 cargo install --locked cargo-about --features cli
 
-cargo deny check licenses                                         # 許可ライセンス以外の混入を検出（deny.toml）
+cargo deny check                                                  # 脆弱性・ライセンス・取得元を検査（deny.toml）
 cargo about generate about.hbs -o THIRD-PARTY-LICENSES.html       # 表記を再生成（about.toml）
 ```
 

@@ -1,8 +1,15 @@
-# cargo-deny 設定（依存クレートのライセンスポリシー）
-# 実行: cargo deny check licenses
+# cargo-deny 設定（依存クレートの脆弱性・ライセンス・取得元の検査）
+# 実行: cargo deny check
 
 [graph]
 all-features = false
+
+[advisories]
+version = 2
+ignore = [
+    # chrono のメンテナンス終了。安全な更新先がないため、別クレートへの置き換えまで一時的に除外する
+    { id = "RUSTSEC-2026-0543", reason = "chrono の置き換えまでの一時除外" },
+]
 
 [licenses]
 version = 2
@@ -25,3 +32,12 @@ confidence-threshold = 0.9
 [licenses.private]
 # ワークスペース内の未公開クレートはチェック対象外
 ignore = true
+
+[bans]
+# 同じクレートの複数バージョン混在は依存ツリーの構造上避けられないため、警告を出さない
+multiple-versions = "allow"
+
+[sources]
+# crates.io 以外（不明なレジストリ・git）からの取得を禁止する
+unknown-registry = "deny"
+unknown-git = "deny"
