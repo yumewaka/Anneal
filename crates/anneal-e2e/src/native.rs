@@ -92,15 +92,15 @@ impl NativeTestClient {
         let windows = xcap::Window::all()
             .map_err(|e| anneal_core::AppTestError::Screenshot(e.to_string()))?;
 
+        let app_name = self.app_name.to_lowercase();
+        // タイトルやアプリ名が取れないウィンドウ（権限不足など）は対象外として扱う
         let window = windows
             .into_iter()
             .find(|w| {
-                w.title()
-                    .to_lowercase()
-                    .contains(&self.app_name.to_lowercase())
-                    || w.app_name()
-                        .to_lowercase()
-                        .contains(&self.app_name.to_lowercase())
+                let matches = |name: xcap::XCapResult<String>| {
+                    name.is_ok_and(|n| n.to_lowercase().contains(&app_name))
+                };
+                matches(w.title()) || matches(w.app_name())
             })
             .ok_or_else(|| {
                 anneal_core::AppTestError::Screenshot(format!(

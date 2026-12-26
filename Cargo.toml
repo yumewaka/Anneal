@@ -43,13 +43,12 @@ chromiumoxide = { version = "0.7", features = ["tokio-runtime"], default-feature
 futures = "0.3"
 
 # Screenshot capture (for native app E2E)
-xcap = "0.0.14"
+xcap = "0.11"
 
 # Global event listening (for recording)
 rdev = "0.5"
 
 # Image handling (screenshots are PNG only)
-# Note: xcap 0.0.14 still enables image's default formats via feature unification
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 # Rust source parsing (for static analysis)

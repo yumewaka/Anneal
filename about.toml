@@ -12,7 +12,6 @@ accepted = [
     "BSL-1.0",
     "CC0-1.0",
     "Unicode-3.0",
-    "NCSA",
 ]
 # ワークスペース内クレート自身は表記対象外
 private = { ignore = true }
