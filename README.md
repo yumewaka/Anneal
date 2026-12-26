@@ -149,3 +149,34 @@ cargo test                   # 全テスト実行
 cargo test -p anneal-core    # コアクレートのみ
 cargo build --release        # リリースビルド（実行ファイルにアイコン埋込）
 ```
+
+## ライセンス
+
+Copyright (c) 2026 yumewaka
+
+本ソフトウェアは以下のいずれかのライセンスを選択して利用できます（デュアルライセンス）。
+
+- Apache License, Version 2.0（[LICENSE-APACHE](LICENSE-APACHE)）
+- MIT License（[LICENSE-MIT](LICENSE-MIT)）
+
+アイコン（`anneal.ico`）も本体と同じライセンスで提供されます。
+
+### 第三者ライセンス
+
+依存クレートのライセンス表記は [THIRD-PARTY-LICENSES.html](THIRD-PARTY-LICENSES.html) にまとめています。実行ファイルを配布する際はこのファイルを同梱してください。
+
+依存クレートを追加・更新した場合は、ライセンスの確認と表記の再生成を行います。
+
+```bash
+cargo install --locked cargo-deny
+cargo install --locked cargo-about --features cli
+
+cargo deny check licenses                                         # 許可ライセンス以外の混入を検出（deny.toml）
+cargo about generate about.hbs -o THIRD-PARTY-LICENSES.html       # 表記を再生成（about.toml）
+```
+
+なお、実行時に外部コマンドとして呼び出す Chromium / Chrome、xdotool、cliclick は同梱しておらず、本ソフトウェアのライセンスには含まれません。
+
+### コントリビューション
+
+明示的な別段の意思表示がない限り、本プロジェクトへ意図的に提出されたコントリビューションは、Apache-2.0 ライセンスの定義に従い、追加の条項や条件なしに上記のデュアルライセンスで提供されたものとみなします。

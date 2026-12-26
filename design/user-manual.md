@@ -1,8 +1,8 @@
 ---
 title: "Anneal ユーザマニュアル"
 subtitle: "アプリケーション自動テストフレームワーク"
-date: "2026年4月30日"
-version: "1.1.0"
+date: "2026年12月26日"
+version: "1.2.0"
 lang: ja
 toc: true
 toc-depth: 3
@@ -15,7 +15,7 @@ header-includes:
   - \usepackage{fancyhdr}
   - \pagestyle{fancy}
   - \fancyhead[L]{Anneal ユーザマニュアル}
-  - \fancyhead[R]{v1.0.0}
+  - \fancyhead[R]{v1.2.0}
   - \fancyfoot[C]{\thepage}
 ---
 
@@ -822,3 +822,49 @@ anneal record --executable <実行ファイル> [オプション]
 **原因**: 「アクセシビリティ」「入力監視」の権限が許可されていない
 
 **対処**: システム設定 → プライバシーとセキュリティ → アクセシビリティ / 入力監視 で `anneal` を許可してください。
+
+\newpage
+
+# 16. ライセンス
+
+## 16.1 本ソフトウェアのライセンス
+
+Copyright (c) 2026 yumewaka
+
+Anneal は以下のいずれかのライセンスを選択して利用できます（デュアルライセンス）。
+
+| ライセンス | 全文 |
+|-----------|------|
+| Apache License, Version 2.0 | リポジトリ直下の `LICENSE-APACHE` |
+| MIT License | リポジトリ直下の `LICENSE-MIT` |
+
+アイコン（`anneal.ico`）も本体と同じライセンスで提供されます。
+
+## 16.2 第三者ライセンス
+
+Anneal が利用している依存クレートのライセンス表記は、リポジトリ直下の `THIRD-PARTY-LICENSES.html` にまとめています。`anneal` 実行ファイルを他者へ配布する場合は、このファイルを同梱してください。
+
+依存クレートを追加・更新した場合は、以下の手順でライセンスの確認と表記の再生成を行ってください。
+
+```
+cargo install --locked cargo-deny
+cargo install --locked cargo-about --features cli
+
+cargo deny check licenses
+cargo about generate about.hbs -o THIRD-PARTY-LICENSES.html
+```
+
+| コマンド | 内容 |
+|---------|------|
+| `cargo deny check licenses` | `deny.toml` の許可リストにないライセンスの混入を検出 |
+| `cargo about generate` | `about.toml` の設定に従い第三者ライセンス表記を生成 |
+
+## 16.3 外部ツール
+
+以下は実行時に外部コマンド・外部プロセスとして利用するもので、Anneal には同梱されていません。各ツールのライセンスに従って別途導入してください。
+
+| ツール | 用途 |
+|-------|------|
+| Chrome / Chromium | Web E2E テスト |
+| xdotool | Linux でのネイティブ入力・ウィンドウ操作 |
+| cliclick | macOS でのマウス操作 |

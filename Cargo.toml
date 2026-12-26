@@ -13,7 +13,9 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+license = "MIT OR Apache-2.0"
+authors = ["yumewaka"]
+publish = false
 
 [workspace.dependencies]
 # Core
@@ -43,14 +45,12 @@ futures = "0.3"
 # Screenshot capture (for native app E2E)
 xcap = "0.0.14"
 
-# Keyboard/mouse input simulation (for native app E2E)
-enigo = "0.2"
-
 # Global event listening (for recording)
 rdev = "0.5"
 
-# Image handling
-image = "0.25"
+# Image handling (screenshots are PNG only)
+# Note: xcap 0.0.14 still enables image's default formats via feature unification
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # Rust source parsing (for static analysis)
 syn = { version = "2", features = ["full", "parsing", "visit"] }
