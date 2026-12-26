@@ -173,8 +173,9 @@ async fn main() -> Result<()> {
             };
             let result = client
                 .run_page_test("web-e2e", &url, &ctx, |_page| async { Ok(()) })
-                .await?;
-            print_result(&result);
+                .await;
+            client.close().await;
+            print_result(&result?);
         }
 
         Commands::Native {
@@ -600,10 +601,24 @@ async fn run_web_tests_inner(
     baseline: Option<&BaselineManager>,
     tctx: &TemplateContext,
 ) -> Result<Vec<TestResult>> {
-    let mut results = Vec::new();
     let headless = tests.first().map(|t| t.headless).unwrap_or(true);
     let client = anneal_e2e::web::WebTestClient::with_config(headless).await?;
+    // 途中でエラーになってもブラウザを終了させるため、実行と終了を分ける
+    let results = run_web_tests_with_client(&client, tests, ctx, global_retry, hooks, baseline, tctx).await;
+    client.close().await;
+    results
+}
 
+async fn run_web_tests_with_client(
+    client: &anneal_e2e::web::WebTestClient,
+    tests: &[WebTestDef],
+    ctx: &TestContext,
+    global_retry: &RetryConfig,
+    hooks: &anneal_core::config::TestHooks,
+    baseline: Option<&BaselineManager>,
+    tctx: &TemplateContext,
+) -> Result<Vec<TestResult>> {
+    let mut results = Vec::new();
     for test_def in tests {
         // url に変数展開を適用
         let mut resolved_def = test_def.clone();

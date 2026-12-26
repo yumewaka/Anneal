@@ -6,13 +6,24 @@ use chromiumoxide::error::CdpError;
 use chromiumoxide::page::Page;
 use futures::StreamExt;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+use tempfile::TempDir;
+
+/// プロファイル削除の再試行回数と間隔
+const PROFILE_REMOVE_ATTEMPTS: u32 = 10;
+const PROFILE_REMOVE_INTERVAL: Duration = Duration::from_millis(300);
 
 /// Webブラウザ E2E テストクライアント
+///
+/// 使い終わったら [`WebTestClient::close`] を呼ぶこと。呼ばずに破棄すると、ブラウザは
+/// 強制終了されるが、専用プロファイルの一時ディレクトリが削除できずに残ることがある。
 pub struct WebTestClient {
     browser: Browser,
     _handle: tokio::task::JoinHandle<()>,
+    // 起動ごとの専用プロファイル。共通のプロファイルを使うと、同時に実行した anneal の
+    // ブラウザ同士がぶつかり、後から起動した側がすぐ終了してしまう
+    profile_dir: TempDir,
 }
 
 impl WebTestClient {
@@ -21,7 +32,12 @@ impl WebTestClient {
     }
 
     pub async fn with_config(headless: bool) -> anneal_core::Result<Self> {
-        let mut builder = BrowserConfig::builder();
+        let profile_dir = tempfile::Builder::new()
+            .prefix("anneal-browser-")
+            .tempdir()
+            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+
+        let mut builder = BrowserConfig::builder().user_data_dir(profile_dir.path());
         if headless {
             builder = builder.arg("--headless=new");
         }
@@ -53,7 +69,32 @@ impl WebTestClient {
         Ok(Self {
             browser,
             _handle: handle,
+            profile_dir,
         })
+    }
+
+    /// ブラウザを終了し、専用プロファイルの一時ディレクトリを削除する
+    ///
+    /// 終了や削除に失敗しても、テスト結果には影響しないので警告ログに留める。
+    pub async fn close(self) {
+        let Self {
+            mut browser,
+            profile_dir,
+            ..
+        } = self;
+
+        // 終了要求が通らない（ブラウザが既に落ちている等）場合はプロセスを強制終了する
+        if let Err(e) = browser.close().await {
+            tracing::debug!("browser close request failed: {}", e);
+            if let Some(Err(e)) = browser.kill().await {
+                tracing::warn!("Failed to kill browser: {}", e);
+            }
+        }
+        if let Err(e) = browser.wait().await {
+            tracing::warn!("Failed to wait for browser exit: {}", e);
+        }
+
+        remove_profile_dir(&profile_dir.keep()).await;
     }
 
     pub async fn new_page(&self, url: &str) -> anneal_core::Result<Page> {
@@ -394,6 +435,23 @@ async fn get_url(page: &Page) -> anneal_core::Result<String> {
         .into_value()
         .map_err(|e| anneal_core::AppTestError::Browser(format!("Failed to get URL: {:?}", e)))?;
     Ok(result)
+}
+
+/// ブラウザ専用プロファイルのディレクトリを削除する
+///
+/// ブラウザ本体の終了後も子プロセスが少しの間ファイルを使っていて消せないことがあるため、
+/// 間をおいて再試行する。それでも消せなければ警告ログを出して残す。
+async fn remove_profile_dir(path: &Path) {
+    for attempt in 1..=PROFILE_REMOVE_ATTEMPTS {
+        match tokio::fs::remove_dir_all(path).await {
+            Ok(()) => return,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            Err(e) if attempt == PROFILE_REMOVE_ATTEMPTS => {
+                tracing::warn!("Failed to remove browser profile '{}': {}", path.display(), e);
+            }
+            Err(_) => tokio::time::sleep(PROFILE_REMOVE_INTERVAL).await,
+        }
+    }
 }
 
 fn make_result(

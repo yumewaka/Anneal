@@ -19,3 +19,4 @@ futures = { workspace = true }
 xcap = { workspace = true }
 image = { workspace = true }
 chrono = { workspace = true }
+tempfile = { workspace = true }
