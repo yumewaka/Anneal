@@ -1,10 +1,7 @@
 # Anneal の CI（GitLab CI）
 #
-# Linux: Shell executor の Runner（タグ linux）で実行する。Runner のマシンには以下を導入しておくこと。
-#   - Rust ツールチェーン（rustup。rustfmt / clippy を含む）を gitlab-runner ユーザーで使えるように
-#   - 開発パッケージ（Ubuntu / Debian の場合）:
-#       pkg-config libssl-dev libx11-dev libxi-dev libxtst-dev libxcb1-dev
-#       libxcb-randr0-dev libxcb-res0-dev libpipewire-0.3-dev libclang-dev
+# Linux: Docker executor の Runner（タグ linux）で、Rust 公式イメージ上で実行する。
+#   ビルドに必要な開発パッケージはジョブ内で導入する。
 # Windows: Runner（タグ windows、Shell executor / PowerShell、Rust 導入済み）を用意したら、
 #   プロジェクトの CI/CD 変数 WINDOWS_CI に "true" を設定すると実行される。
 
@@ -18,24 +15,50 @@ workflow:
 
 variables:
   CARGO_TERM_COLOR: always
-  # Shell executor では target/ をパイプライン間で残し、毎回の全ビルドを避ける
-  GIT_CLEAN_FLAGS: -ffdx -e target/
+  CARGO_INCREMENTAL: "0"
 
 stages:
   - check
 
-check:linux:
+.linux:
   stage: check
+  # Rust の版を固定し、Rust の更新で突然 CI が壊れないようにする（上げるときはここを変える）
+  image: rust:1.100-trixie
   tags: [linux]
+  variables:
+    # ダウンロードしたクレートやツールをプロジェクト内に置き、キャッシュで引き継ぐ
+    CARGO_HOME: $CI_PROJECT_DIR/.cargo-home
+  before_script:
+    - export PATH="$CARGO_HOME/bin:$PATH"
+
+check:linux:
+  extends: .linux
+  cache:
+    key: check-linux
+    paths:
+      - .cargo-home/registry/index/
+      - .cargo-home/registry/cache/
+      - target/
   script:
+    - apt-get update
+    - >-
+      apt-get install -y --no-install-recommends
+      pkg-config libssl-dev libx11-dev libxi-dev libxtst-dev libxcb1-dev
+      libxcb-randr0-dev libxcb-res0-dev libpipewire-0.3-dev libclang-dev
+    - rustup component add rustfmt clippy
     - cargo fmt --all --check
     - cargo clippy --workspace --all-targets --locked -- -D warnings
     - cargo test --workspace --locked
 
 # 依存クレートの脆弱性・ライセンス・取得元の検査（deny.toml）
 deny:
-  stage: check
-  tags: [linux]
+  extends: .linux
+  cache:
+    key: deny
+    paths:
+      - .cargo-home/bin/
+      - .cargo-home/registry/index/
+      - .cargo-home/registry/cache/
   script:
     - command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
     - cargo deny check
