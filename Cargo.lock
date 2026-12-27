@@ -60,10 +60,12 @@ dependencies = [
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "winresource",
+ "wiremock",
 ]
 
 [[package]]
@@ -148,6 +150,7 @@ dependencies = [
  "serde",
  "serde_json",
  "syn 2.0.119",
+ "tempfile",
  "thiserror",
  "tracing",
 ]

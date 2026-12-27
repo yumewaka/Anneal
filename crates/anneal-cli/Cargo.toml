@@ -32,3 +32,7 @@ chrono = { workspace = true }
 reqwest = { workspace = true }
 notify = { workspace = true }
 notify-debouncer-mini = { workspace = true }
+
+[dev-dependencies]
+wiremock = { workspace = true }
+tempfile = { workspace = true }
