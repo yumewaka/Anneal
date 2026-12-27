@@ -152,7 +152,8 @@ TestDefinition
 │   ├── baseline: BaselineConfig { baseline_dir, threshold, update_baseline }
 │   ├── variables: HashMap<String, String>
 │   ├── env_vars, report_formats, plugin_reporters
-│   └── stop_chain_on_failure: bool
+│   ├── stop_chain_on_failure: bool
+│   └── browser_args: Vec<String>
 ├── profiles: HashMap<String, ProfileOverrides>
 ├── hooks: TestHooks { before_all, after_all, before_each, after_each }
 ├── web_tests: Vec<WebTestDef>
@@ -247,6 +248,7 @@ save_screenshot()   : 失敗時警告ログ付きの保存ヘルパー
 | メソッド                         | 説明                                    |
 |---------------------------------|----------------------------------------|
 | `with_config(headless)`         | 起動ごとの専用プロファイル（一時ディレクトリ）でブラウザを起動 |
+| `with_browser_args(headless, args)` | 追加の起動引数を渡して起動（Edge は自動検出しない。`CHROME` で指定可） |
 | `close()`                       | ブラウザを終了し、専用プロファイルを削除する（使い終わったら必ず呼ぶ） |
 | `new_page(url)`                 | 新しいブラウザタブを開く                    |
 | `take_screenshot(page, label)`  | ページ全体のスクリーンショットを PNG で取得   |

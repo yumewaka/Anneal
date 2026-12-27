@@ -116,6 +116,11 @@ pub struct GlobalSettings {
     /// APIテストチェーンで失敗時に後続テストを中断するか
     #[serde(default)]
     pub stop_chain_on_failure: bool,
+
+    /// Web E2E でブラウザに渡す追加の起動引数
+    /// （例: Docker コンテナ内で root 実行するときの `--no-sandbox`）
+    #[serde(default)]
+    pub browser_args: Vec<String>,
 }
 
 impl Default for GlobalSettings {
@@ -134,6 +139,7 @@ impl Default for GlobalSettings {
             variables: HashMap::new(),
             plugin_reporters: HashMap::new(),
             stop_chain_on_failure: false,
+            browser_args: Vec::new(),
         }
     }
 }

@@ -51,7 +51,7 @@ header-includes:
 ## 2.1 前提条件
 
 - Rust ツールチェーン（rustup 経由で導入済みであること）
-- Chrome または Chromium（Web E2Eテスト利用時）
+- Chrome または Chromium（Web E2Eテスト利用時）。自動で見つからない場合は、環境変数 `CHROME` に実行ファイルのパスを設定する。Microsoft Edge は自動検出しないため、使う場合も `CHROME` で指定する
 
 ## 2.2 ビルド手順
 
@@ -150,6 +150,7 @@ static_analysis: {...}
 | `parallel` | bool | `false` | テストの並列実行 |
 | `max_concurrency` | int | `0`(無制限) | 最大同時実行数 |
 | `stop_chain_on_failure` | bool | `false` | APIチェーン失敗時に中断 |
+| `browser_args` | list | `[]` | Web E2E でブラウザに渡す追加の起動引数（例: `["--no-sandbox"]`） |
 | `report_formats` | list | `[json, html]` | レポート形式 |
 | `variables` | map | `{}` | テスト内で使える変数 |
 | `env_vars` | map | `{}` | 環境変数 |
@@ -229,6 +230,8 @@ web_tests:
     wait_secs: 3
     tags: [web, smoke]
 ```
+
+`headless: false` にすると、ブラウザの画面を表示して実行します（画面のない環境では起動に失敗します）。
 
 ## 5.2 アクション
 
@@ -780,9 +783,11 @@ anneal record --executable <実行ファイル> [オプション]
 
 ## 15.1 Web E2E テストが起動しない
 
-**原因**: Chrome / Chromium が見つからない
+**原因**: Chrome / Chromium が見つからない、またはコンテナ内で root として実行している
 
-**対処**: Chrome をインストールするか、環境変数 `CHROME_PATH` にパスを設定してください。
+**対処**:
+- Chrome をインストールするか、環境変数 `CHROME` に実行ファイルのパスを設定してください（Edge も `CHROME` で指定すれば使えます）
+- Docker コンテナ内など root で実行する場合は、`settings.browser_args` に `--no-sandbox` を指定してください
 
 ## 15.2 スクリーンショットが真っ黒になる
 

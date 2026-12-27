@@ -485,6 +485,7 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
             let hooks = def.hooks.clone();
             let baseline_c = baseline.clone();
             let tctx_c = tctx.clone();
+            let browser_args = def.settings.browser_args.clone();
             let sem = semaphore.clone();
             handles.push(tokio::spawn(async move {
                 let _permit = sem
@@ -498,6 +499,7 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
                     &hooks,
                     baseline_c.as_ref(),
                     &tctx_c,
+                    &browser_args,
                 )
                 .await
             }));
@@ -568,6 +570,7 @@ async fn run_from_definition(def: &TestDefinition) -> Result<Vec<TestResult>> {
                 &def.hooks,
                 baseline.as_ref(),
                 &tctx,
+                &def.settings.browser_args,
             )
             .await?;
             results.append(&mut r);
@@ -627,9 +630,10 @@ async fn run_web_tests_inner(
     hooks: &anneal_core::config::TestHooks,
     baseline: Option<&BaselineManager>,
     tctx: &TemplateContext,
+    browser_args: &[String],
 ) -> Result<Vec<TestResult>> {
     let headless = tests.first().map(|t| t.headless).unwrap_or(true);
-    let client = anneal_e2e::web::WebTestClient::with_config(headless).await?;
+    let client = anneal_e2e::web::WebTestClient::with_browser_args(headless, browser_args).await?;
     // 途中でエラーになってもブラウザを終了させるため、実行と終了を分ける
     let results =
         run_web_tests_with_client(&client, tests, ctx, global_retry, hooks, baseline, tctx).await;

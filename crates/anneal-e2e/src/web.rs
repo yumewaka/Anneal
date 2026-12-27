@@ -2,6 +2,7 @@ use anneal_core::config::{WebAction, WebAssertion, WebTestDef};
 use anneal_core::types::{TestCase, TestContext, TestOutcome, TestResult};
 use anneal_core::Screenshot;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::detection::DetectionOptions;
 use chromiumoxide::error::CdpError;
 use chromiumoxide::page::Page;
 use futures::StreamExt;
@@ -32,14 +33,46 @@ impl WebTestClient {
     }
 
     pub async fn with_config(headless: bool) -> anneal_core::Result<Self> {
+        Self::with_browser_args(headless, &[]).await
+    }
+
+    /// ブラウザに追加の起動引数を渡して起動する
+    ///
+    /// 引数はコマンドラインと同じ形で書く（例: `--no-sandbox`、`--window-size=1280,720`）。
+    ///
+    /// # Errors
+    /// 一時プロファイルの作成やブラウザの起動に失敗した場合
+    pub async fn with_browser_args(
+        headless: bool,
+        browser_args: &[String],
+    ) -> anneal_core::Result<Self> {
         let profile_dir = tempfile::Builder::new()
             .prefix("anneal-browser-")
             .tempdir()
             .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
 
-        let mut builder = BrowserConfig::builder().user_data_dir(profile_dir.path());
-        if headless {
-            builder = builder.arg("--headless=new");
+        // Edge は自動検出しない。起動用プロセスが別の Edge に処理を渡してすぐ終了する環境では
+        // 起動失敗になるうえ、裏で Edge が残るため。Edge を使うときは環境変数 CHROME で指定する
+        let detection = DetectionOptions {
+            msedge: false,
+            ..DetectionOptions::default()
+        };
+        // chromiumoxide は既定でヘッドレスなので、画面を出すときは明示的に指定する
+        let mut builder = BrowserConfig::builder()
+            .chrome_detection(detection)
+            .user_data_dir(profile_dir.path());
+        builder = if headless {
+            builder.new_headless_mode()
+        } else {
+            builder.with_head()
+        };
+        // chromiumoxide は引数名の先頭に "--" を付けるため、外してから渡す
+        for arg in browser_args {
+            let arg = arg.trim_start_matches("--");
+            builder = match arg.split_once('=') {
+                Some((key, value)) => builder.arg((key, value)),
+                None => builder.arg(arg),
+            };
         }
         let config = builder
             .build()
@@ -278,6 +311,10 @@ impl WebTestClient {
                                 selector, e
                             ))
                         })?
+                        // type_str はフォーカスのある要素に入力するため、先に対象へフォーカスを当てる
+                        .focus()
+                        .await
+                        .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?
                         .type_str(text)
                         .await
                         .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
