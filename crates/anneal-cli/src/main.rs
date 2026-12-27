@@ -8,6 +8,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
 /// 出力ディレクトリの既定値
 const DEFAULT_OUTPUT_DIR: &str = "./test-output";
@@ -145,7 +146,7 @@ enum Commands {
 }
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> Result<ExitCode> {
     let cli = Cli::parse();
 
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
@@ -161,6 +162,8 @@ async fn main() -> Result<()> {
         tag_filter: None,
         env_vars: HashMap::new(),
     };
+    // テストを実行するコマンドでは、FAIL / ERROR があれば失敗の終了コードにする
+    let mut exit_code = ExitCode::SUCCESS;
 
     match cli.command {
         Commands::Web {
@@ -178,7 +181,9 @@ async fn main() -> Result<()> {
                 .run_page_test("web-e2e", &url, &ctx, |_page| async { Ok(()) })
                 .await;
             client.close().await;
-            print_result(&result?);
+            let result = result?;
+            print_result(&result);
+            exit_code = exit_code_for(std::slice::from_ref(&result));
         }
 
         Commands::Native {
@@ -196,6 +201,7 @@ async fn main() -> Result<()> {
             };
             let result = client.run_test("native-e2e", &ctx, |_client| Ok(()))?;
             print_result(&result);
+            exit_code = exit_code_for(std::slice::from_ref(&result));
             client.kill()?;
         }
 
@@ -216,6 +222,7 @@ async fn main() -> Result<()> {
                 )
                 .await?;
                 print_suite_summary(&results);
+                exit_code = exit_code_for(&results);
             } else {
                 tracing::info!("Starting API test: {}", base_url);
                 let client = anneal_api::ApiTestClient::new()?.with_base_url(&base_url);
@@ -227,6 +234,7 @@ async fn main() -> Result<()> {
                     })
                     .await?;
                 print_result(&result);
+                exit_code = exit_code_for(std::slice::from_ref(&result));
             }
         }
 
@@ -237,6 +245,7 @@ async fn main() -> Result<()> {
             register_static_rules(&mut analyzer, rules.as_deref());
             let result = analyzer.run_as_test(&ctx)?;
             print_result(&result);
+            exit_code = exit_code_for(std::slice::from_ref(&result));
         }
 
         Commands::Run {
@@ -260,6 +269,7 @@ async fn main() -> Result<()> {
             let results = run_from_definition(&def).await?;
             print_suite_summary(&results);
             generate_reports(&def, &results)?;
+            exit_code = exit_code_for(&results);
         }
 
         Commands::DryRun { file, profile } => {
@@ -378,6 +388,7 @@ async fn main() -> Result<()> {
                 let results = run_from_definition(&def).await?;
                 print_suite_summary(&results);
                 generate_reports(&def, &results)?;
+                exit_code = exit_code_for(&results);
             } else {
                 tracing::warn!(
                     "No config file specified and no default found. \
@@ -387,7 +398,19 @@ async fn main() -> Result<()> {
         }
     }
 
-    Ok(())
+    Ok(exit_code)
+}
+
+/// FAIL / ERROR が1件でもあれば失敗の終了コードを返す
+fn exit_code_for(results: &[TestResult]) -> ExitCode {
+    let failed = results
+        .iter()
+        .any(|r| matches!(r.outcome, TestOutcome::Failed | TestOutcome::Error));
+    if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 /// デフォルト設定ファイルを検索
