@@ -82,3 +82,6 @@ tempfile = "3"
 
 # Glob patterns (for file discovery)
 glob = "0.3"
+
+# Fake HTTP server (for tests)
+wiremock = "0.6"
