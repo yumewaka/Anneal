@@ -82,6 +82,7 @@ impl WebTestClient {
             profile_dir,
             ..
         } = self;
+        let start = Instant::now();
 
         // 終了要求が通らない（ブラウザが既に落ちている等）場合はプロセスを強制終了する
         if let Err(e) = browser.close().await {
@@ -90,11 +91,14 @@ impl WebTestClient {
                 tracing::warn!("Failed to kill browser: {}", e);
             }
         }
+        tracing::debug!("browser close requested in {:?}", start.elapsed());
         if let Err(e) = browser.wait().await {
             tracing::warn!("Failed to wait for browser exit: {}", e);
         }
+        tracing::debug!("browser exited in {:?}", start.elapsed());
 
         remove_profile_dir(&profile_dir.keep()).await;
+        tracing::debug!("browser closed in {:?}", start.elapsed());
     }
 
     pub async fn new_page(&self, url: &str) -> anneal_core::Result<Page> {
@@ -471,7 +475,10 @@ async fn get_url(page: &Page) -> anneal_core::Result<String> {
 async fn remove_profile_dir(path: &Path) {
     for attempt in 1..=PROFILE_REMOVE_ATTEMPTS {
         match tokio::fs::remove_dir_all(path).await {
-            Ok(()) => return,
+            Ok(()) => {
+                tracing::debug!("browser profile removed (attempt {})", attempt);
+                return;
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
             Err(e) if attempt == PROFILE_REMOVE_ATTEMPTS => {
                 tracing::warn!(
