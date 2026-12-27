@@ -39,7 +39,7 @@ toml = "0.8"
 reqwest = { version = "0.12", features = ["json", "cookies"] }
 
 # Browser automation (for Web E2E)
-chromiumoxide = { version = "0.7", features = ["tokio-runtime"], default-features = false }
+chromiumoxide = { version = "0.9", default-features = false }
 futures = "0.3"
 
 # Screenshot capture (for native app E2E)
