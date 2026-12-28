@@ -32,7 +32,7 @@ pub fn parse_openapi(path: &Path) -> Result<Vec<OpenApiEndpoint>> {
     let spec: serde_json::Value = if path.extension().is_some_and(|e| e == "json") {
         serde_json::from_str(&content)?
     } else {
-        serde_yaml::from_str(&content)?
+        serde_norway::from_str(&content)?
     };
 
     extract_endpoints(&spec)

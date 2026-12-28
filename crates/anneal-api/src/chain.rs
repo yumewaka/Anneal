@@ -97,7 +97,7 @@ impl ApiTestChain {
                         duration: std::time::Duration::ZERO,
                         screenshots: vec![],
                         metadata: HashMap::new(),
-                        started_at: chrono::Utc::now(),
+                        started_at: jiff::Timestamp::now(),
                     });
                 }
                 break;
@@ -110,7 +110,7 @@ impl ApiTestChain {
     /// 単一のAPIテストを実行（変数展開 + 値抽出対応）
     pub async fn run_single(&mut self, test_def: &ApiTestDef) -> anneal_core::Result<TestResult> {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
 
         // 変数展開: URL, ヘッダー, ボディ
         let resolved_path = self.template_ctx.resolve(&test_def.request.path);

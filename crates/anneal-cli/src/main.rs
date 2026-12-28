@@ -749,7 +749,7 @@ async fn run_native_tests_inner(
                 duration: std::time::Duration::ZERO,
                 screenshots: vec![],
                 metadata: HashMap::new(),
-                started_at: chrono::Utc::now(),
+                started_at: jiff::Timestamp::now(),
             },
         };
 

@@ -163,7 +163,7 @@ impl ApiTestClient {
         Fut: std::future::Future<Output = anneal_core::Result<()>>,
     {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
 
         let mut metadata = HashMap::new();
         metadata.insert(

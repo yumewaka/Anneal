@@ -23,7 +23,7 @@ impl Screenshot {
         let filename = format!(
             "{}_{}.png",
             sanitize_filename(&self.label),
-            chrono::Utc::now().format("%Y%m%d_%H%M%S")
+            jiff::Timestamp::now().strftime("%Y%m%d_%H%M%S")
         );
         let path = dir.join(filename);
         self.image

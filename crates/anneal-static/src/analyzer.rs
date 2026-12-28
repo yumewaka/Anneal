@@ -81,7 +81,7 @@ impl StaticAnalyzer {
     /// 静的解析をTestResultとして実行
     pub fn run_as_test(&self, _ctx: &TestContext) -> anneal_core::Result<TestResult> {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
 
         let findings = self.analyze_all()?;
 

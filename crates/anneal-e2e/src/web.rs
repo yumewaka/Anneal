@@ -178,7 +178,7 @@ impl WebTestClient {
         baseline: Option<&anneal_core::BaselineManager>,
     ) -> anneal_core::Result<TestResult> {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
         let mut screenshots: Vec<PathBuf> = Vec::new();
         let ss_dir = ctx.output_dir.join("screenshots");
 
@@ -431,7 +431,7 @@ impl WebTestClient {
         Fut: std::future::Future<Output = anneal_core::Result<()>>,
     {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
         let page = self.new_page(url).await?;
         tokio::time::sleep(Duration::from_secs(2)).await;
 
@@ -535,7 +535,7 @@ fn make_result(
     message: Option<String>,
     duration: Duration,
     screenshots: Vec<PathBuf>,
-    started_at: chrono::DateTime<chrono::Utc>,
+    started_at: jiff::Timestamp,
 ) -> TestResult {
     TestResult {
         test_case: TestCase {

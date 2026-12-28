@@ -647,7 +647,7 @@ impl TestDefinition {
     pub fn parse(content: &str, format: ConfigFormat) -> Result<Self> {
         match format {
             ConfigFormat::Yaml => {
-                serde_yaml::from_str(content).map_err(|e| AppTestError::Parse(e.to_string()))
+                serde_norway::from_str(content).map_err(|e| AppTestError::Parse(e.to_string()))
             }
             ConfigFormat::Toml => {
                 toml::from_str(content).map_err(|e| AppTestError::Parse(e.to_string()))

@@ -133,7 +133,7 @@ impl NativeTestClient {
         baseline: Option<&anneal_core::BaselineManager>,
     ) -> anneal_core::Result<TestResult> {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
         let mut screenshots: Vec<PathBuf> = Vec::new();
         let ss_dir = ctx.output_dir.join("screenshots");
 
@@ -540,7 +540,7 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {{
         F: FnOnce(&Self) -> anneal_core::Result<()>,
     {
         let start = Instant::now();
-        let started_at = chrono::Utc::now();
+        let started_at = jiff::Timestamp::now();
 
         let mut screenshots = Vec::new();
         if ctx.capture_screenshots {
@@ -668,7 +668,7 @@ fn make_native_result(
     message: Option<String>,
     duration: std::time::Duration,
     screenshots: Vec<PathBuf>,
-    started_at: chrono::DateTime<chrono::Utc>,
+    started_at: jiff::Timestamp,
 ) -> TestResult {
     TestResult {
         test_case: TestCase {

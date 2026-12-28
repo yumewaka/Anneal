@@ -589,7 +589,9 @@ impl TestGenerator {
     /// 生成したTestDefinitionを文字列に出力
     pub fn render(def: &TestDefinition, format: ConfigFormat) -> Result<String> {
         match format {
-            ConfigFormat::Yaml => serde_yaml::to_string(def).map_err(|e| anyhow::anyhow!("{}", e)),
+            ConfigFormat::Yaml => {
+                serde_norway::to_string(def).map_err(|e| anyhow::anyhow!("{}", e))
+            }
             ConfigFormat::Toml => toml::to_string_pretty(def).map_err(|e| anyhow::anyhow!("{}", e)),
             ConfigFormat::Json => {
                 serde_json::to_string_pretty(def).map_err(|e| anyhow::anyhow!("{}", e))

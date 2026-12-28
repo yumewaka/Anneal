@@ -540,15 +540,17 @@ Semaphore(2)
 |-----------|---------------------|-----------|----------------------|
 | 非同期     | tokio               | 1         | 非同期ランタイム         |
 | 直列化     | serde, serde_json   | 1         | シリアライズ/デシリアライズ |
-|           | serde_yaml          | 0.9       | YAML パース            |
+|           | serde_norway        | 0.9       | YAML パース（serde_yaml の後継） |
 |           | toml                | 0.8       | TOML パース            |
 | HTTP      | reqwest             | 0.12      | HTTP クライアント        |
-| ブラウザ   | chromiumoxide       | 0.7       | ヘッドレスブラウザ操作    |
-| キャプチャ  | xcap                | 0.0.14    | スクリーンキャプチャ      |
+| ブラウザ   | chromiumoxide       | 0.9       | ヘッドレスブラウザ操作    |
+| キャプチャ  | xcap                | 0.11      | スクリーンキャプチャ      |
 | 画像      | image               | 0.25      | 画像処理               |
 | 構文解析   | syn                 | 2         | Rust AST パース         |
 | CLI       | clap                | 4         | コマンドライン解析        |
 | 監視      | notify              | 7         | ファイル変更監視          |
 | 正規表現   | regex               | 1         | パターンマッチ            |
 | 録画      | rdev                | 0.5       | OS グローバルイベントフック |
+| 日時      | jiff                | 1         | 時刻の取得・書式化         |
 | アイコン   | winresource         | 0.1       | Windows リソース埋込（build時） |
+| テスト     | wiremock            | 0.6       | 偽の HTTP サーバー（テスト時のみ） |

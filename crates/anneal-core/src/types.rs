@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -42,7 +42,7 @@ pub struct TestResult {
     /// 追加メタデータ
     pub metadata: HashMap<String, serde_json::Value>,
     /// 実行開始時刻
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
 }
 
 /// テストスイート（テストケースのグループ）
@@ -55,7 +55,7 @@ pub struct TestSuite {
     /// スイート全体の実行時間
     pub total_duration: Duration,
     /// 実行開始時刻
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
 }
 
 impl TestSuite {
@@ -64,7 +64,7 @@ impl TestSuite {
             name: name.into(),
             results: Vec::new(),
             total_duration: Duration::ZERO,
-            started_at: Utc::now(),
+            started_at: Timestamp::now(),
         }
     }
 

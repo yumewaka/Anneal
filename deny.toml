@@ -6,10 +6,6 @@ all-features = false
 
 [advisories]
 version = 2
-ignore = [
-    # chrono のメンテナンス終了。安全な更新先がないため、別クレートへの置き換えまで一時的に除外する
-    { id = "RUSTSEC-2026-0543", reason = "chrono の置き換えまでの一時除外" },
-]
 
 [licenses]
 version = 2

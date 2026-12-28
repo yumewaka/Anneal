@@ -145,7 +145,7 @@ fn write_test_definition(
         name: opts.test_name.clone(),
         description: Some(format!(
             "Auto-recorded by anneal recorder at {}",
-            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+            jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S")
         )),
         settings,
         profiles: HashMap::<String, ProfileOverrides>::new(),
@@ -172,7 +172,7 @@ fn write_test_definition(
         Some("json") => {
             serde_json::to_string_pretty(&test_def).context("JSON シリアライズに失敗")?
         }
-        _ => serde_yaml::to_string(&test_def).context("YAML シリアライズに失敗")?,
+        _ => serde_norway::to_string(&test_def).context("YAML シリアライズに失敗")?,
     };
 
     if let Some(parent) = opts.output.parent() {
