@@ -33,7 +33,7 @@ design/             設計書 / ユーザマニュアル
 - `anneal dry-run --file tests.yaml` — 検証のみ
 - `anneal watch --file tests.yaml --dir src/` — 変更監視+自動再実行
 - `anneal run-all` — anneal.yaml/toml/json を自動検出して実行
-- `anneal generate --auto -o tests.yaml` — ソース/設計書からテスト定義を自動生成
+- `anneal generate --auto --output-file tests.yaml` — ソース/設計書からテスト定義を自動生成
 - `anneal record -e ./app.exe -o recorded.yaml` — 操作レコーディング（F12でスクショ、Ctrl+Alt+Qで停止）
 - `anneal web/native/api/static` — 単発テスト
 

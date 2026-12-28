@@ -150,6 +150,10 @@ cargo test -p anneal-core    # コアクレートのみ
 cargo build --release        # リリースビルド（実行ファイルにアイコン埋込）
 ```
 
+## 変更履歴
+
+バージョンごとの主な変更は [CHANGELOG.md](CHANGELOG.md) を参照してください。
+
 ## ライセンス
 
 Copyright (c) 2026 yumewaka

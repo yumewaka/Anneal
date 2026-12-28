@@ -1,8 +1,8 @@
 ---
 title: "Anneal ユーザマニュアル"
 subtitle: "アプリケーション自動テストフレームワーク"
-date: "2026年12月26日"
-version: "1.2.1"
+date: "2026年12月29日"
+version: "1.3.0"
 lang: ja
 toc: true
 toc-depth: 3
@@ -15,7 +15,7 @@ header-includes:
   - \usepackage{fancyhdr}
   - \pagestyle{fancy}
   - \fancyhead[L]{Anneal ユーザマニュアル}
-  - \fancyhead[R]{v1.2.1}
+  - \fancyhead[R]{v1.3.0}
   - \fancyfoot[C]{\thepage}
 ---
 
@@ -150,10 +150,12 @@ static_analysis: {...}
 | `parallel` | bool | `false` | テストの並列実行 |
 | `max_concurrency` | int | `0`(無制限) | 最大同時実行数 |
 | `stop_chain_on_failure` | bool | `false` | APIチェーン失敗時に中断 |
-| `browser_args` | list | `[]` | Web E2E でブラウザに渡す追加の起動引数（例: `["--no-sandbox"]`） |
+| `browser_args` | list | `[]` | ブラウザの追加の起動引数 |
 | `report_formats` | list | `[json, html]` | レポート形式 |
 | `variables` | map | `{}` | テスト内で使える変数 |
 | `env_vars` | map | `{}` | 環境変数 |
+
+`browser_args` には、Web E2E でブラウザに渡す起動引数をコマンドラインと同じ形で書きます（例: Docker コンテナ内で root として実行するときの `["--no-sandbox"]`）。
 
 `capture_screenshots: true` のとき、スクリーンショットが撮れなかった場合の扱いは以下のとおりです。
 
@@ -535,26 +537,26 @@ HTTPフックはレスポンスが非2xxの場合にエラーとなります。
 
 ```
 # 自動検出（プロジェクトを走査して最適な方法を選択）
-anneal generate --auto --output tests.yaml
+anneal generate --auto --output-file tests.yaml
 
 # Rustソースから（フレームワーク自動検出）
-anneal generate --source ./src --output tests.yaml
+anneal generate --source ./src --output-file tests.yaml
 
 # OpenAPI仕様から
-anneal generate --openapi ./openapi.json --output tests.yaml
+anneal generate --openapi ./openapi.json --output-file tests.yaml
 
 # Tauri設定から
-anneal generate --tauri ./src-tauri --output tests.yaml
+anneal generate --tauri ./src-tauri --output-file tests.yaml
 
 # HTMLから
-anneal generate --html ./public --output tests.yaml
+anneal generate --html ./public --output-file tests.yaml
 
 # 設計書から
-anneal generate --doc ./docs/design.md --output tests.yaml
+anneal generate --doc ./docs/design.md --output-file tests.yaml
 
 # 複数ソースの組み合わせ
 anneal generate --source ./src --openapi ./openapi.json \
-                 --doc ./docs/spec.md --output tests.yaml
+                 --doc ./docs/spec.md --output-file tests.yaml
 ```
 
 ## 10.3 自動検出モード

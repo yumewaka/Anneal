@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-core",
  "anyhow",
@@ -35,7 +35,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-api",
  "anneal-core",
@@ -61,7 +61,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "image",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-e2e"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-core",
  "anyhow",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-generate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-core",
  "anyhow",
@@ -114,7 +114,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-recorder"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-core",
  "anyhow",
@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "anneal-static"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anneal-core",
  "anyhow",
