@@ -47,7 +47,7 @@ impl ApiTestChain {
             let mut last_result = None;
             let mut delay = std::time::Duration::from_millis(retry_config.delay_ms);
 
-            for attempt in 1..=retry_config.max_attempts {
+            for attempt in 1..=retry_config.attempts() {
                 let result = self.run_single(test_def).await?;
 
                 match result.outcome {
@@ -57,7 +57,7 @@ impl ApiTestChain {
                                 "API test '{}' passed on attempt {}/{}",
                                 result.test_case.name,
                                 attempt,
-                                retry_config.max_attempts
+                                retry_config.attempts()
                             );
                         }
                         last_result = Some(result);
@@ -68,12 +68,12 @@ impl ApiTestChain {
                             "API test '{}' failed on attempt {}/{}: {}",
                             result.test_case.name,
                             attempt,
-                            retry_config.max_attempts,
+                            retry_config.attempts(),
                             result.message.as_deref().unwrap_or("(no message)")
                         );
                         last_result = Some(result);
 
-                        if attempt < retry_config.max_attempts {
+                        if attempt < retry_config.attempts() {
                             tokio::time::sleep(delay).await;
                             delay = std::time::Duration::from_secs_f64(
                                 delay.as_secs_f64() * retry_config.backoff_multiplier,
@@ -83,7 +83,8 @@ impl ApiTestChain {
                 }
             }
 
-            let result = last_result.expect("at least one attempt");
+            let result =
+                last_result.expect("attempts() は 1 以上なので、ループは必ず 1 回以上実行される");
             let failed = matches!(result.outcome, TestOutcome::Failed | TestOutcome::Error);
             results.push(result);
 

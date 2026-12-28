@@ -167,6 +167,29 @@ async fn extracted_value_is_passed_to_following_test() {
 }
 
 #[tokio::test]
+async fn zero_max_attempts_runs_test_once() {
+    let server = MockServer::start().await;
+    Mock::given(path("/once"))
+        .respond_with(ResponseTemplate::new(200))
+        .mount(&server)
+        .await;
+
+    // 定義ファイルで max_attempts: 0 と書かれた場合（以前はパニックしていた）
+    let def = api_test(json!({
+        "name": "once",
+        "base_url": server.uri(),
+        "retry": { "max_attempts": 0 },
+        "request": { "path": "/once" },
+        "expected": { "status": 200 }
+    }));
+
+    let results = chain().run_chain(&[def]).await.unwrap();
+
+    assert_eq!(results[0].outcome, TestOutcome::Passed);
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn retries_until_success_within_max_attempts() {
     let server = MockServer::start().await;
     // 1回目だけ 500 を返し、2回目以降は 200 を返す

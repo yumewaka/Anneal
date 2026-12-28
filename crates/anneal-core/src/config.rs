@@ -164,7 +164,7 @@ fn default_timeout_secs() -> u64 {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RetryConfig {
-    /// 最大試行回数 (1 = リトライなし)
+    /// 最大試行回数 (1 = リトライなし。0 は 1 として扱う)
     #[serde(default = "default_max_attempts")]
     pub max_attempts: u32,
     /// リトライ間隔 (ミリ秒)
@@ -182,6 +182,13 @@ impl Default for RetryConfig {
             delay_ms: 1000,
             backoff_multiplier: 1.0,
         }
+    }
+}
+
+impl RetryConfig {
+    /// 実際の試行回数。max_attempts に 0 が指定されても、テストは必ず 1 回実行する
+    pub fn attempts(&self) -> u32 {
+        self.max_attempts.max(1)
     }
 }
 
