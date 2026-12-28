@@ -366,6 +366,20 @@ JSON Pointer は `/` で始まる必要があり、不正な書式は警告ロ�
 
 macOS では「アクセシビリティ」「入力監視」のシステム権限が必要。
 
+### 3.7 anneal-cli
+
+#### 3.7.1 構成
+
+| モジュール | 役割 |
+|-----------|------|
+| `main.rs` | エントリーポイント。サブコマンドの振り分けと、テスト結果からの終了コードの決定 |
+| `cli.rs` | コマンドライン引数の定義（clap） |
+| `runner.rs` | テスト定義ファイルからの実行（Web / ネイティブ / API / 静的解析）とレポート生成 |
+| `data_provider.rs` | データプロバイダー（CSV / JSON）によるテストの展開 |
+| `dry_run.rs` | `dry-run` の表示 |
+| `watch.rs` | `watch` モード（ファイル変更の監視と再実行） |
+| `output.rs` | テスト結果の表示 |
+
 ---
 
 ## 4. データ構造
@@ -385,7 +399,7 @@ TestResult {
     duration: Duration,
     screenshots: Vec<PathBuf>,
     metadata: HashMap<String, Value>,
-    started_at: DateTime<Utc>,
+    started_at: Timestamp,      // jiff::Timestamp（JSON では RFC 3339 形式）
 }
 ```
 
@@ -396,7 +410,7 @@ TestSuite {
     name: String,
     results: Vec<TestResult>,
     total_duration: Duration,
-    started_at: DateTime<Utc>,
+    started_at: Timestamp,      // jiff::Timestamp（JSON では RFC 3339 形式）
 }
 ```
 
