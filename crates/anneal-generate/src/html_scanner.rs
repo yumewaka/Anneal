@@ -1,6 +1,63 @@
 use anyhow::Result;
 use regex::Regex;
 use std::path::Path;
+use std::sync::LazyLock;
+
+static FORM_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?is)<form\b([^>]*)>(.*?)</form>").expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ACTION_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"action\s*=\s*["']([^"']*)["']"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static METHOD_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"method\s*=\s*["']([^"']*)["']"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static INPUT_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)<input\b([^>]*)>"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static TEXTAREA_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)<textarea\b([^>]*)>"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static SELECT_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)<select\b([^>]*)>"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static NAME_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"name\s*=\s*["']([^"']*)["']"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static TYPE_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"type\s*=\s*["']([^"']*)["']"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ID_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"id\s*=\s*["']([^"']*)["']"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static PLACEHOLDER_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"placeholder\s*=\s*["']([^"']*)["']"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static REQUIRED_ATTR_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\brequired\b").expect("固定パターンなので必ずコンパイルできる"));
+
+static SUBMIT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)<button\b[^>]*type\s*=\s*["']submit["'][^>]*>|<input\b[^>]*type\s*=\s*["']submit["'][^>]*>"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static LINK_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?is)<a\b[^>]*href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static TAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"<[^>]+>").expect("固定パターンなので必ずコンパイルできる"));
 
 /// HTML から抽出されたフォーム情報
 #[derive(Debug, Clone)]
@@ -77,28 +134,16 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
     let mut forms = Vec::new();
 
     // <form> タグを検出 (簡易パーサー)
-    let form_re = Regex::new(r"(?is)<form\b([^>]*)>(.*?)</form>").unwrap();
-    let action_re = Regex::new(r#"action\s*=\s*["']([^"']*)["']"#).unwrap();
-    let method_re = Regex::new(r#"method\s*=\s*["']([^"']*)["']"#).unwrap();
-    let input_re = Regex::new(r#"(?i)<input\b([^>]*)>"#).unwrap();
-    let textarea_re = Regex::new(r#"(?i)<textarea\b([^>]*)>"#).unwrap();
-    let select_re = Regex::new(r#"(?i)<select\b([^>]*)>"#).unwrap();
-    let name_re = Regex::new(r#"name\s*=\s*["']([^"']*)["']"#).unwrap();
-    let type_re = Regex::new(r#"type\s*=\s*["']([^"']*)["']"#).unwrap();
-    let id_re = Regex::new(r#"id\s*=\s*["']([^"']*)["']"#).unwrap();
-    let placeholder_re = Regex::new(r#"placeholder\s*=\s*["']([^"']*)["']"#).unwrap();
-    let required_re = Regex::new(r"\brequired\b").unwrap();
-    let submit_re = Regex::new(r#"(?i)<button\b[^>]*type\s*=\s*["']submit["'][^>]*>|<input\b[^>]*type\s*=\s*["']submit["'][^>]*>"#).unwrap();
 
-    for form_cap in form_re.captures_iter(html) {
+    for form_cap in FORM_RE.captures_iter(html) {
         let attrs = &form_cap[1];
         let body = &form_cap[2];
 
-        let action = action_re
+        let action = ACTION_ATTR_RE
             .captures(attrs)
             .map(|c| c[1].to_string())
             .unwrap_or_default();
-        let method = method_re
+        let method = METHOD_ATTR_RE
             .captures(attrs)
             .map(|c| c[1].to_uppercase())
             .unwrap_or_else(|| "GET".to_string());
@@ -106,9 +151,9 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
         let mut fields = Vec::new();
 
         // input 要素
-        for input_cap in input_re.captures_iter(body) {
+        for input_cap in INPUT_TAG_RE.captures_iter(body) {
             let input_attrs = &input_cap[1];
-            let field_type = type_re
+            let field_type = TYPE_ATTR_RE
                 .captures(input_attrs)
                 .map(|c| c[1].to_string())
                 .unwrap_or_else(|| "text".to_string());
@@ -118,9 +163,9 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
                 continue;
             }
 
-            if let Some(name_cap) = name_re.captures(input_attrs) {
+            if let Some(name_cap) = NAME_ATTR_RE.captures(input_attrs) {
                 let name = name_cap[1].to_string();
-                let id = id_re.captures(input_attrs).map(|c| c[1].to_string());
+                let id = ID_ATTR_RE.captures(input_attrs).map(|c| c[1].to_string());
                 let selector = if let Some(ref id) = id {
                     format!("#{}", id)
                 } else {
@@ -131,8 +176,8 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
                     name,
                     field_type,
                     selector,
-                    required: required_re.is_match(input_attrs),
-                    placeholder: placeholder_re
+                    required: REQUIRED_ATTR_RE.is_match(input_attrs),
+                    placeholder: PLACEHOLDER_ATTR_RE
                         .captures(input_attrs)
                         .map(|c| c[1].to_string()),
                 });
@@ -140,11 +185,11 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
         }
 
         // textarea 要素
-        for ta_cap in textarea_re.captures_iter(body) {
+        for ta_cap in TEXTAREA_TAG_RE.captures_iter(body) {
             let ta_attrs = &ta_cap[1];
-            if let Some(name_cap) = name_re.captures(ta_attrs) {
+            if let Some(name_cap) = NAME_ATTR_RE.captures(ta_attrs) {
                 let name = name_cap[1].to_string();
-                let id = id_re.captures(ta_attrs).map(|c| c[1].to_string());
+                let id = ID_ATTR_RE.captures(ta_attrs).map(|c| c[1].to_string());
                 let selector = if let Some(ref id) = id {
                     format!("#{}", id)
                 } else {
@@ -154,18 +199,18 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
                     name,
                     field_type: "textarea".to_string(),
                     selector,
-                    required: required_re.is_match(ta_attrs),
+                    required: REQUIRED_ATTR_RE.is_match(ta_attrs),
                     placeholder: None,
                 });
             }
         }
 
         // select 要素
-        for sel_cap in select_re.captures_iter(body) {
+        for sel_cap in SELECT_TAG_RE.captures_iter(body) {
             let sel_attrs = &sel_cap[1];
-            if let Some(name_cap) = name_re.captures(sel_attrs) {
+            if let Some(name_cap) = NAME_ATTR_RE.captures(sel_attrs) {
                 let name = name_cap[1].to_string();
-                let id = id_re.captures(sel_attrs).map(|c| c[1].to_string());
+                let id = ID_ATTR_RE.captures(sel_attrs).map(|c| c[1].to_string());
                 let selector = if let Some(ref id) = id {
                     format!("#{}", id)
                 } else {
@@ -175,14 +220,14 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
                     name,
                     field_type: "select".to_string(),
                     selector,
-                    required: required_re.is_match(sel_attrs),
+                    required: REQUIRED_ATTR_RE.is_match(sel_attrs),
                     placeholder: None,
                 });
             }
         }
 
         // submit ボタン
-        let submit_selector = submit_re
+        let submit_selector = SUBMIT_RE
             .find(body)
             .map(|_| "button[type='submit']".to_string());
 
@@ -200,18 +245,15 @@ fn extract_forms(html: &str, file: &str) -> Vec<DetectedForm> {
 
 fn extract_links(html: &str, file: &str) -> Vec<DetectedLink> {
     let mut links = Vec::new();
-    let link_re =
-        Regex::new(r#"(?is)<a\b[^>]*href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>"#).unwrap();
-    let tag_strip = Regex::new(r"<[^>]+>").unwrap();
 
-    for cap in link_re.captures_iter(html) {
+    for cap in LINK_RE.captures_iter(html) {
         let href = cap[1].to_string();
         // JavaScriptリンクやアンカーを除外
         if href.starts_with("javascript:") || href.starts_with("mailto:") {
             continue;
         }
         let raw_text = cap[2].to_string();
-        let text = tag_strip.replace_all(&raw_text, "").trim().to_string();
+        let text = TAG_RE.replace_all(&raw_text, "").trim().to_string();
 
         links.push(DetectedLink {
             href,
@@ -258,5 +300,27 @@ mod tests {
         assert_eq!(links[0].href, "/about");
         assert_eq!(links[0].text, "About Us");
         assert_eq!(links[1].text, "Contact Us");
+    }
+
+    #[test]
+    fn all_patterns_compile() {
+        for re in [
+            &FORM_RE,
+            &ACTION_ATTR_RE,
+            &METHOD_ATTR_RE,
+            &INPUT_TAG_RE,
+            &TEXTAREA_TAG_RE,
+            &SELECT_TAG_RE,
+            &NAME_ATTR_RE,
+            &TYPE_ATTR_RE,
+            &ID_ATTR_RE,
+            &PLACEHOLDER_ATTR_RE,
+            &REQUIRED_ATTR_RE,
+            &SUBMIT_RE,
+            &LINK_RE,
+            &TAG_RE,
+        ] {
+            LazyLock::force(re);
+        }
     }
 }

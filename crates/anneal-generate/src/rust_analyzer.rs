@@ -1,6 +1,46 @@
 use anyhow::Result;
 use regex::Regex;
 use std::path::Path;
+use std::sync::LazyLock;
+
+static AXUM_ROUTE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"\.route\(\s*"([^"]+)"\s*,\s*([^)]+\))\s*\)"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static AXUM_METHOD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(get|post|put|delete|patch|head|options)\((\w+)\)")
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static AXUM_METHOD_ROUTE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"\.(get|post|put|delete|patch)\(\s*"([^"]+)"\s*,\s*(\w+)"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ACTIX_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"\s*\)\]"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ACTIX_RESOURCE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"resource\(\s*"([^"]+)"\s*\)"#).expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ACTIX_WEB_METHOD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"web::(get|post|put|delete|patch)\(\s*\)\s*\.to\(\s*(\w+)"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static ROCKET_ATTR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"(?:\s*,\s*[^)]*)?\)\]"#)
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static FN_NAME_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?:pub\s+)?(?:async\s+)?fn\s+(\w+)")
+        .expect("固定パターンなので必ずコンパイルできる")
+});
 
 /// 検出されたAPIルート情報
 #[derive(Debug, Clone)]
@@ -97,15 +137,13 @@ fn extract_axum_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     let mut routes = Vec::new();
 
     // .route("path", method(handler)) パターン
-    let route_re = Regex::new(r#"\.route\(\s*"([^"]+)"\s*,\s*([^)]+\))\s*\)"#).unwrap();
-    let method_re = Regex::new(r"(get|post|put|delete|patch|head|options)\((\w+)\)").unwrap();
 
     for (line_num, line) in source.lines().enumerate() {
-        if let Some(caps) = route_re.captures(line) {
+        if let Some(caps) = AXUM_ROUTE_RE.captures(line) {
             let path = caps[1].to_string();
             let methods_str = &caps[2];
 
-            for mcap in method_re.captures_iter(methods_str) {
+            for mcap in AXUM_METHOD_RE.captures_iter(methods_str) {
                 routes.push(DetectedRoute {
                     method: mcap[1].to_uppercase(),
                     path: path.clone(),
@@ -118,10 +156,8 @@ fn extract_axum_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     }
 
     // Router::new() チェーンも走査 (.get("/path", handler) 形式)
-    let method_route_re =
-        Regex::new(r#"\.(get|post|put|delete|patch)\(\s*"([^"]+)"\s*,\s*(\w+)"#).unwrap();
     for (line_num, line) in source.lines().enumerate() {
-        for mcap in method_route_re.captures_iter(line) {
+        for mcap in AXUM_METHOD_ROUTE_RE.captures_iter(line) {
             routes.push(DetectedRoute {
                 method: mcap[1].to_uppercase(),
                 path: mcap[2].to_string(),
@@ -140,12 +176,9 @@ fn extract_axum_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
 fn extract_actix_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     let mut routes = Vec::new();
 
-    let attr_re =
-        Regex::new(r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"\s*\)\]"#).unwrap();
-
     let lines: Vec<&str> = source.lines().collect();
     for (i, line) in lines.iter().enumerate() {
-        if let Some(caps) = attr_re.captures(line) {
+        if let Some(caps) = ACTIX_ATTR_RE.captures(line) {
             let method = caps[1].to_uppercase();
             let path = caps[2].to_string();
 
@@ -167,14 +200,11 @@ fn extract_actix_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     }
 
     // web::resource("/path").route(web::get().to(handler)) パターン
-    let resource_re = Regex::new(r#"resource\(\s*"([^"]+)"\s*\)"#).unwrap();
-    let web_method_re =
-        Regex::new(r#"web::(get|post|put|delete|patch)\(\s*\)\s*\.to\(\s*(\w+)"#).unwrap();
 
     for (line_num, line) in source.lines().enumerate() {
-        if let Some(rcap) = resource_re.captures(line) {
+        if let Some(rcap) = ACTIX_RESOURCE_RE.captures(line) {
             let path = rcap[1].to_string();
-            for mcap in web_method_re.captures_iter(line) {
+            for mcap in ACTIX_WEB_METHOD_RE.captures_iter(line) {
                 routes.push(DetectedRoute {
                     method: mcap[1].to_uppercase(),
                     path: path.clone(),
@@ -194,13 +224,9 @@ fn extract_actix_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
 fn extract_rocket_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
     let mut routes = Vec::new();
 
-    let attr_re =
-        Regex::new(r#"#\[(get|post|put|delete|patch|head)\(\s*"([^"]+)"(?:\s*,\s*[^)]*)?\)\]"#)
-            .unwrap();
-
     let lines: Vec<&str> = source.lines().collect();
     for (i, line) in lines.iter().enumerate() {
-        if let Some(caps) = attr_re.captures(line) {
+        if let Some(caps) = ROCKET_ATTR_RE.captures(line) {
             let method = caps[1].to_uppercase();
             let path = caps[2].to_string();
 
@@ -224,8 +250,7 @@ fn extract_rocket_routes(source: &str, file: &str) -> Vec<DetectedRoute> {
 }
 
 fn extract_fn_name(line: &str) -> Option<String> {
-    let fn_re = Regex::new(r"(?:pub\s+)?(?:async\s+)?fn\s+(\w+)").unwrap();
-    fn_re.captures(line).map(|c| c[1].to_string())
+    FN_NAME_RE.captures(line).map(|c| c[1].to_string())
 }
 
 #[cfg(test)]
@@ -280,5 +305,21 @@ fn create_item(item: Json<NewItem>) -> Json<Item> { }
         assert_eq!(routes[0].method, "GET");
         assert_eq!(routes[0].path, "/api/items?<page>&<limit>");
         assert_eq!(routes[1].method, "POST");
+    }
+
+    #[test]
+    fn all_patterns_compile() {
+        for re in [
+            &AXUM_ROUTE_RE,
+            &AXUM_METHOD_RE,
+            &AXUM_METHOD_ROUTE_RE,
+            &ACTIX_ATTR_RE,
+            &ACTIX_RESOURCE_RE,
+            &ACTIX_WEB_METHOD_RE,
+            &ROCKET_ATTR_RE,
+            &FN_NAME_RE,
+        ] {
+            LazyLock::force(re);
+        }
     }
 }

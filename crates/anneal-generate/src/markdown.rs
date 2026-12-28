@@ -1,6 +1,26 @@
 use anyhow::Result;
 use regex::Regex;
 use std::path::Path;
+use std::sync::LazyLock;
+
+static SCENARIO_HEADING_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^#{1,4}\s+(?:テスト(?:ケース)?|test\s*case|シナリオ|scenario)\s*[:：]\s*(.+)")
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static API_SPEC_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(?:#+\s+)?`?(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)`?\s*$")
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static API_REF_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)")
+        .expect("固定パターンなので必ずコンパイルできる")
+});
+
+static URL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(https?://\S+)").expect("固定パターンなので必ずコンパイルできる")
+});
 
 /// 設計書から抽出されたテストシナリオ
 #[derive(Debug, Clone)]
@@ -144,16 +164,12 @@ fn extract_table_scenarios(content: &str) -> Vec<TestScenario> {
 /// - 期待: ダッシュボードに遷移
 fn extract_heading_scenarios(content: &str) -> Vec<TestScenario> {
     let mut scenarios = Vec::new();
-    let heading_re = Regex::new(
-        r"(?i)^#{1,4}\s+(?:テスト(?:ケース)?|test\s*case|シナリオ|scenario)\s*[:：]\s*(.+)",
-    )
-    .unwrap();
 
     let lines: Vec<&str> = content.lines().collect();
     let mut i = 0;
 
     while i < lines.len() {
-        if let Some(caps) = heading_re.captures(lines[i].trim()) {
+        if let Some(caps) = SCENARIO_HEADING_RE.captures(lines[i].trim()) {
             let name = caps[1].trim().to_string();
             let mut steps = Vec::new();
             let mut expected = Vec::new();
@@ -233,13 +249,11 @@ fn extract_heading_scenarios(content: &str) -> Vec<TestScenario> {
 /// `GET /api/users` や `POST /api/login` のようなパターン
 fn extract_api_specs(content: &str) -> Vec<TestScenario> {
     let mut scenarios = Vec::new();
-    let api_re =
-        Regex::new(r"(?m)^(?:#+\s+)?`?(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)`?\s*$").unwrap();
 
     let lines: Vec<&str> = content.lines().collect();
 
     for (i, line) in lines.iter().enumerate() {
-        if let Some(caps) = api_re.captures(line.trim()) {
+        if let Some(caps) = API_SPEC_LINE_RE.captures(line.trim()) {
             let method = caps[1].to_string();
             let path = caps[2].to_string();
             let name = format!("{} {}", method, path);
@@ -271,8 +285,7 @@ fn detect_category(name: &str, steps: &[String]) -> ScenarioCategory {
     let all_text = format!("{} {}", lower, steps.join(" ").to_lowercase());
 
     // API関連キーワード
-    let api_re = Regex::new(r"(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)").unwrap();
-    if let Some(caps) = api_re.captures(&all_text.to_uppercase()) {
+    if let Some(caps) = API_REF_RE.captures(&all_text.to_uppercase()) {
         return ScenarioCategory::Api {
             method: caps[1].to_string(),
             path: caps[2].to_string(),
@@ -291,8 +304,7 @@ fn detect_category(name: &str, steps: &[String]) -> ScenarioCategory {
         || all_text.contains("url")
     {
         let url = if all_text.contains("http") {
-            let url_re = Regex::new(r"(https?://\S+)").unwrap();
-            url_re
+            URL_RE
                 .captures(&all_text)
                 .map(|c| c[1].to_string())
                 .unwrap_or_default()
@@ -362,5 +374,17 @@ mod tests {
             scenarios[0].category,
             ScenarioCategory::Api { .. }
         ));
+    }
+
+    #[test]
+    fn all_patterns_compile() {
+        for re in [
+            &SCENARIO_HEADING_RE,
+            &API_SPEC_LINE_RE,
+            &API_REF_RE,
+            &URL_RE,
+        ] {
+            LazyLock::force(re);
+        }
     }
 }

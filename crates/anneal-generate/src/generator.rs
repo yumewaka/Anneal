@@ -6,11 +6,13 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 /// パスパラメーター置換用の正規表現（:id, <id>, {id} を検出）
-static PATH_PARAM_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r":(\w+)|<(\w+)>|\{(\w+)\}").unwrap());
+static PATH_PARAM_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r":(\w+)|<(\w+)>|\{(\w+)\}").expect("固定パターンなので必ずコンパイルできる")
+});
 
 /// OpenAPI パスパラメーター用
-static OPENAPI_PARAM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{(\w+)\}").unwrap());
+static OPENAPI_PARAM_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\{(\w+)\}").expect("固定パターンなので必ずコンパイルできる"));
 
 use crate::html_scanner;
 use crate::markdown;
