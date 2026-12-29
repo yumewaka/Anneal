@@ -243,12 +243,42 @@ pub(crate) async fn run_web_tests_inner(
     browser_args: &[String],
 ) -> Result<Vec<TestResult>> {
     let headless = tests.first().map(|t| t.headless).unwrap_or(true);
-    let client = anneal_e2e::web::WebTestClient::with_browser_args(headless, browser_args).await?;
+    // ブラウザを起動できなければ Web テストをすべて ERROR とし、ほかのテストは続ける
+    let client =
+        match anneal_e2e::web::WebTestClient::with_browser_args(headless, browser_args).await {
+            Ok(client) => client,
+            Err(e) => return Ok(web_launch_failure_results(tests, &e.to_string())),
+        };
     // 途中でエラーになってもブラウザを終了させるため、実行と終了を分ける
     let results =
         run_web_tests_with_client(&client, tests, ctx, global_retry, hooks, baseline, tctx).await;
     client.close().await;
     results
+}
+
+/// ブラウザを起動できなかったとき、各 Web テストを ERROR の結果にする
+fn web_launch_failure_results(tests: &[WebTestDef], error: &str) -> Vec<TestResult> {
+    tests
+        .iter()
+        .map(|test_def| {
+            let result = TestResult {
+                test_case: TestCase {
+                    name: test_def.name.clone(),
+                    description: test_def.description.clone(),
+                    category: "e2e-web".to_string(),
+                    tags: test_def.tags.clone(),
+                },
+                outcome: TestOutcome::Error,
+                message: Some(format!("Failed to launch browser: {}", error)),
+                duration: std::time::Duration::ZERO,
+                screenshots: vec![],
+                metadata: HashMap::new(),
+                started_at: jiff::Timestamp::now(),
+            };
+            print_result(&result);
+            result
+        })
+        .collect()
 }
 
 pub(crate) async fn run_web_tests_with_client(

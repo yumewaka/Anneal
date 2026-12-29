@@ -166,3 +166,32 @@ async fn browser_args_are_passed_to_browser() {
 
     assert_eq!(result.outcome, TestOutcome::Passed, "{:?}", result.message);
 }
+
+#[tokio::test]
+async fn unreachable_page_marks_test_as_error() {
+    let dir = tempfile::tempdir().unwrap();
+    // 一度確保してすぐ閉じたポートには、つながらない
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let Some(client) = launch(&[]).await else {
+        return;
+    };
+
+    let def = web_test(json!({
+        "name": "unreachable",
+        "url": format!("http://127.0.0.1:{port}/"),
+        "wait_secs": 0
+    }));
+
+    let result = client.run_test_def(&def, &context(dir.path())).await;
+    client.close().await;
+    // ページを開けなくても Err にはならず、テストの結果として ERROR を返す
+    let result = result.unwrap();
+
+    assert_eq!(result.outcome, TestOutcome::Error);
+    let message = result.message.unwrap();
+    assert!(message.starts_with("Failed to open page"), "{message}");
+}

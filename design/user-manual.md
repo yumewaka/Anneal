@@ -2,7 +2,7 @@
 title: "Anneal ユーザマニュアル"
 subtitle: "アプリケーション自動テストフレームワーク"
 date: "2026年12月29日"
-version: "1.3.0"
+version: "1.3.1"
 lang: ja
 toc: true
 toc-depth: 3
@@ -15,7 +15,7 @@ header-includes:
   - \usepackage{fancyhdr}
   - \pagestyle{fancy}
   - \fancyhead[L]{Anneal ユーザマニュアル}
-  - \fancyhead[R]{v1.3.0}
+  - \fancyhead[R]{v1.3.1}
   - \fancyfoot[C]{\thepage}
 ---
 
@@ -236,6 +236,8 @@ web_tests:
 ```
 
 `headless: false` にすると、ブラウザの画面を表示して実行します（画面のない環境では起動に失敗します）。
+
+`url` のページを開けない場合（接続できないなど）や、ブラウザを起動できない場合、そのテストは ERROR になります。実行全体は止まらず、ほかのテストは続けて実行されます。
 
 ## 5.2 アクション
 

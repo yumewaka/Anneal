@@ -163,3 +163,44 @@ async fn run_with_tags_runs_only_matching_tests() {
     let report = read_report(&out_dir);
     assert_eq!(report["summary"]["total"], 1);
 }
+
+#[tokio::test]
+async fn browser_launch_failure_marks_web_tests_as_error_and_runs_other_tests() {
+    let server = fake_server().await;
+    let dir = tempfile::tempdir().unwrap();
+    let yaml = format!(
+        "settings:\n  report_formats: [json]\n\
+         web_tests:\n  - name: \"web\"\n    url: \"about:blank\"\n    wait_secs: 0\n\
+         api_tests:\n  - name: \"api\"\n    base_url: \"{}\"\n    \
+         request: {{ path: \"/ok\" }}\n    expected: {{ status: 200 }}\n",
+        server.uri()
+    );
+    let file = dir.path().join("tests.yaml");
+    std::fs::write(&file, yaml).unwrap();
+    let out_dir = dir.path().join("out");
+
+    // ブラウザとして anneal 自身を指定し、起動に失敗させる（引数エラーですぐ終了する）
+    let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_anneal"))
+        .args([
+            "--output",
+            out_dir.to_str().unwrap(),
+            "run",
+            "--file",
+            file.to_str().unwrap(),
+        ])
+        .env("CHROME", env!("CARGO_BIN_EXE_anneal"))
+        .output()
+        .await
+        .unwrap();
+
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = read_report(&out_dir);
+    assert_eq!(report["summary"]["total"], 2);
+    assert_eq!(report["summary"]["passed"], 1);
+    assert_eq!(report["summary"]["errors"], 1);
+}

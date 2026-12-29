@@ -134,11 +134,24 @@ impl WebTestClient {
         tracing::debug!("browser closed in {:?}", start.elapsed());
     }
 
+    /// 新しいタブで URL を開く
+    ///
+    /// # Errors
+    /// タブを作れない場合や、接続できないなどでページを読み込めない場合
     pub async fn new_page(&self, url: &str) -> anneal_core::Result<Page> {
-        self.browser
-            .new_page(url)
+        // Browser::new_page(url) は読み込みの失敗（接続拒否など）をエラーにしないため、
+        // 空のタブを作ってから goto で開き、失敗を検出する
+        let page = self
+            .browser
+            .new_page("about:blank")
             .await
-            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))
+            .map_err(|e| anneal_core::AppTestError::Browser(e.to_string()))?;
+        if let Err(e) = page.goto(url).await {
+            // 開けなかったタブは閉じる。閉じられなくてもブラウザ終了時に消えるので、結果は捨ててよい
+            let _ = page.close().await;
+            return Err(anneal_core::AppTestError::Browser(e.to_string()));
+        }
+        Ok(page)
     }
 
     pub async fn take_screenshot(
@@ -182,8 +195,21 @@ impl WebTestClient {
         let mut screenshots: Vec<PathBuf> = Vec::new();
         let ss_dir = ctx.output_dir.join("screenshots");
 
-        // ページを開く
-        let page = self.new_page(&test_def.url).await?;
+        // ページを開く。開けなければこのテストを ERROR とし、実行全体は止めない
+        let page = match self.new_page(&test_def.url).await {
+            Ok(page) => page,
+            Err(e) => {
+                let msg = format!("Failed to open page: {}", e);
+                return Ok(make_result(
+                    test_def,
+                    TestOutcome::Error,
+                    Some(msg),
+                    start.elapsed(),
+                    screenshots,
+                    started_at,
+                ));
+            }
+        };
         tokio::time::sleep(Duration::from_secs(test_def.wait_secs)).await;
 
         // 初期スクリーンショット + ベースライン比較
