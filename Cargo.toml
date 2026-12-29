@@ -36,7 +36,8 @@ serde_norway = "0.9"
 toml = "0.8"
 
 # HTTP client (for WebAPI testing)
-reqwest = { version = "0.12", features = ["json", "cookies"] }
+# native-tls は 0.12 の既定と同じ（Windows: SChannel、Linux: OpenSSL）。0.13 の既定の rustls (aws-lc-rs) は使わない
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "charset", "http2", "system-proxy", "json", "cookies"] }
 
 # Browser automation (for Web E2E)
 chromiumoxide = { version = "0.9", default-features = false }

@@ -556,7 +556,7 @@ Semaphore(2)
 | 直列化     | serde, serde_json   | 1         | シリアライズ/デシリアライズ |
 |           | serde_norway        | 0.9       | YAML パース（serde_yaml の後継） |
 |           | toml                | 0.8       | TOML パース            |
-| HTTP      | reqwest             | 0.12      | HTTP クライアント        |
+| HTTP      | reqwest             | 0.13      | HTTP クライアント（TLS は native-tls） |
 | ブラウザ   | chromiumoxide       | 0.9       | ヘッドレスブラウザ操作    |
 | キャプチャ  | xcap                | 0.11      | スクリーンキャプチャ      |
 | 画像      | image               | 0.25      | 画像処理               |
